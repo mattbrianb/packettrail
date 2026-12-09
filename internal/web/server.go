@@ -218,6 +218,7 @@ func (s *Server) Handler() http.Handler {
 	s.registerMonitorRoutes(mux)
 	mux.HandleFunc("POST /api/compare-pings", s.comparePings)
 	s.registerTrafficLimits(mux)
+	mux.HandleFunc("POST /api/speed-test", s.speedTest)
 	s.registerPeeringRoutes(mux)
 	s.registerSystemRoutes(mux)
 	mux.HandleFunc("GET /api/icon", func(w http.ResponseWriter, r *http.Request) {

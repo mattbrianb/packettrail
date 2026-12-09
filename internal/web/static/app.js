@@ -2286,7 +2286,7 @@ async function runTool(q, opts = {}) {
   if (seq !== toolState.seq) return;
   rememberTool(q);
   toolState.target = t;
-  if (opts.kind) saved.set('diagKind', opts.kind);
+  if (opts.kind) { saved.set('diagKind', opts.kind); showToolkit(opts.kind); }
   await openToolIP(t.addrs[0], opts.port || t.port, true);
 }
 
@@ -2353,10 +2353,10 @@ function testTarget(q, kind, port) {
 
 function initToolsUI() {
   renderToolRecent();
-  $('#toolForm').addEventListener('submit', e => { e.preventDefault(); runTool($('#toolTarget').value); });
+  $('#toolForm').addEventListener('submit', e => { e.preventDefault(); runTool($('#toolTarget').value, {kind:kitView}); });
   $('#toolRecent').addEventListener('click', e => {
     const b = e.target.closest('[data-tool-q]');
-    if (b) { $('#toolTarget').value = b.dataset.toolQ; runTool(b.dataset.toolQ); return; }
+    if (b) { $('#toolTarget').value = b.dataset.toolQ; runTool(b.dataset.toolQ, {kind:kitView}); return; }
     if (e.target.closest('[data-tool-clear]')) { saved.set('toolRecent', []); renderToolRecent(); }
   });
   $('#toolResolved').addEventListener('click', e => {
@@ -3542,6 +3542,7 @@ function showActions() {
   const actions = [];
   const target = value => {
     setTab('tools');
+    if (!kitLabels[kitView]) showToolkit('mtr');
     $('#toolTarget').value = value;
     $('#toolTarget').focus();
   };
@@ -3625,22 +3626,88 @@ setPeriod(state.period);
 // fonts have loaded (button widths change).
 if (document.fonts) document.fonts.ready.then(() => allSegs().forEach(placeThumb));
 setTimeout(() => allSegs().forEach(seg => { placeThumb(seg); seg.classList.add('ready'); }), 60);
-const compareDialog = $('#compareDialog');
-$('#compareOpen').onclick = () => {
-  $('#compareTarget').value = toolState.ip || $('#toolTarget').value.trim();
-  compareDialog.showModal();
+const kitLabels = {
+  ping: ['Ping','Measure latency and packet loss from this PC.'],
+  mtr: ['Run MTR','Watch each hop update while the test runs.'],
+  trace: ['Trace route','Show the sequence of router hops.'],
+  tcp: ['Test port','Enter a host and port, for example example.com:443.']
 };
-$('#compareClose').onclick = () => compareDialog.close();
+let kitView = kitLabels[saved.get('diagKind','mtr')] ? saved.get('diagKind','mtr') : 'mtr';
+function showToolkit(view) {
+  kitView = view;
+  const local = kitLabels[view];
+  for (const button of $$('[data-kit]')) button.setAttribute('aria-pressed', button.dataset.kit === view);
+  $('#toolLocal').hidden = !local;
+  $('#toolGlobal').hidden = view !== 'globalping';
+  $('#toolSpeed').hidden = view !== 'speed';
+  $('#toolLimits').hidden = view !== 'limits';
+  if (local) {
+    $('#toolGo').textContent = local[0];
+    $('#toolNote').textContent = local[1];
+  }
+  if (view === 'globalping' && !$('#compareTarget').value) {
+    $('#compareTarget').value = $('#toolTarget').value.trim() || toolState.ip;
+  }
+  if (view === 'limits') loadLimitChoices();
+}
+$$('[data-kit]').forEach(button => button.onclick = () => showToolkit(button.dataset.kit));
+showToolkit(kitView);
+
+const suggestedProbes = ['Johannesburg','Cape Town','London','Frankfurt','New York','Singapore'];
+const chosenProbes = new Set(['Johannesburg','London','Frankfurt']);
+const probeChoices = $('#probeChoices');
+function addProbe(name) {
+  if (!name || [...chosenProbes].some(x => x.toLowerCase() === name.toLowerCase())) return;
+  if (chosenProbes.size >= 3) { toast('Remove a location before adding another'); return; }
+  chosenProbes.add(name);
+  renderProbeChoices();
+}
+function renderProbeChoices() {
+  const names = [...new Set([...suggestedProbes,...chosenProbes])];
+  $('#probeCount').textContent = chosenProbes.size + ' of 3 selected';
+  $('#compareRun').disabled = !chosenProbes.size || comparisonRunning;
+  for (const name of names) {
+    let button = [...probeChoices.children].find(b => b.textContent === name);
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.textContent = name;
+      button.onclick = () => {
+        if (chosenProbes.delete(name)) {
+          if (!suggestedProbes.includes(name)) {
+            button.remove();
+            $('#compareLocation').focus();
+          }
+          renderProbeChoices();
+        } else addProbe(name);
+      };
+      probeChoices.append(button);
+    }
+    button.setAttribute('aria-pressed', chosenProbes.has(name));
+  }
+}
+let comparisonRunning = false;
+renderProbeChoices();
+$('#addProbe').onclick = () => {
+  const input = $('#compareLocation');
+  addProbe(input.value.trim());
+  if (chosenProbes.has(input.value.trim())) input.value = '';
+};
+$('#compareLocation').onkeydown = e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('#addProbe').click(); }
+};
 $('#compareForm').onsubmit = async e => {
   e.preventDefault();
-  const button = $('#compareRun');
   const out = $('#compareResults');
-  button.disabled = true;
+  if (comparisonRunning || !chosenProbes.size) return;
+  comparisonRunning = true;
+  renderProbeChoices();
   out.textContent = 'Running local and remote pings…';
   try {
     const response = await post('/api/compare-pings', JSON.stringify({
       target: $('#compareTarget').value,
-      locations: $('#compareLocations').value.split(',').map(x => x.trim()).filter(Boolean)
+      locations: [...chosenProbes]
     }), 'application/json');
     const summary = document.createElement('p');
     summary.textContent = 'Destination IP · ' + response.target;
@@ -3666,7 +3733,8 @@ $('#compareForm').onsubmit = async e => {
   } catch (err) {
     out.textContent = err.message;
   } finally {
-    button.disabled = false;
+    comparisonRunning = false;
+    renderProbeChoices();
   }
 };
 
@@ -3678,15 +3746,71 @@ function showLimit(kbps) {
   $('#limitApply').disabled = false;
   $('#limitRemove').disabled = !kbps;
 }
-$('#uploadLimit').onclick = async () => {
-  limitURL = '/api/traffic-limit?app='+encodeURIComponent(state.app);
-  $('#limitApp').textContent = state.appName;
+async function openTrafficLimit(key, name) {
+  limitURL = '/api/traffic-limit?app='+encodeURIComponent(key);
+  $('#limitApp').textContent = name;
   $('#limitRate').value = '';
   $('#limitState').textContent = 'Reading Windows QoS policy…';
   $('#limitApply').disabled = $('#limitRemove').disabled = true;
   limitDialog.showModal();
-  try { showLimit((await api(limitURL)).kbps); }
-  catch (err) { $('#limitState').textContent = err.message; }
+  const url = limitURL;
+  try {
+    const result = await api(url);
+    if (url === limitURL && limitDialog.open) showLimit(result.kbps);
+  } catch (err) {
+    if (url === limitURL && limitDialog.open) $('#limitState').textContent = err.message;
+  }
+}
+$('#uploadLimit').onclick = () => openTrafficLimit(state.app,state.appName);
+const limitPick = $('#limitPick');
+async function loadLimitChoices() {
+  const status = $('#limitListStatus');
+  const button = $('#openLimit');
+  button.disabled = true;
+  if (state.status?.os !== 'windows') {
+    status.textContent = 'The upload control is available in Windows.';
+    limitPick.replaceChildren();
+    return;
+  }
+  const selected = limitPick.value;
+  status.textContent = 'Loading applications…';
+  try {
+    const apps = await api('/api/apps?period=all');
+    limitPick.replaceChildren();
+    for (const app of apps.filter(app => app.path?.toLowerCase().endsWith('.exe')).sort((a,b) => a.name.localeCompare(b.name))) {
+      const option = new Option(app.name, app.key);
+      option.title = app.path;
+      limitPick.add(option);
+    }
+    if ([...limitPick.options].some(x => x.value === selected)) limitPick.value = selected;
+    status.textContent = limitPick.length ? 'Administrator access is required to change limits.' : 'No executable paths captured yet. Generate traffic from an app and try again.';
+    button.disabled = !limitPick.length;
+  } catch (err) { status.textContent = err.message; }
+}
+$('#openLimit').onclick = () => openTrafficLimit(limitPick.value,limitPick.selectedOptions[0].textContent);
+
+const speedRun = $('#speedRun');
+speedRun.onclick = async () => {
+  const result = $('#speedResult');
+  speedRun.disabled = true;
+  result.textContent = 'Measuring latency, download and upload…';
+  try {
+    const metrics = await post('/api/speed-test');
+    result.replaceChildren();
+    const grid = document.createElement('dl');
+    grid.className = 'kit-metrics';
+    for (const [label,value,unit] of [['Download',metrics.downloadMbps,'Mbps'],['Upload',metrics.uploadMbps,'Mbps'],['HTTP response',metrics.httpMs,'ms']]) {
+      const item = document.createElement('div');
+      const name = document.createElement('dt');
+      const number = document.createElement('dd');
+      name.textContent = label;
+      number.textContent = value.toFixed(unit === 'Mbps' ? 2 : 0)+' '+unit;
+      item.append(name,number);
+      grid.append(item);
+    }
+    result.append(grid);
+  } catch (err) { result.textContent = err.message; }
+  finally { speedRun.disabled = false; }
 };
 $('#limitClose').onclick = () => limitDialog.close();
 async function saveLimit(kbps) {

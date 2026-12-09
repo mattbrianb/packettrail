@@ -99,7 +99,7 @@
     <button type="button" role="tab" data-tab="asns">Networks</button>
     <button type="button" role="tab" data-tab="peering">Peering</button>
     <button type="button" role="tab" data-tab="monitors">Monitors</button>
-    <button type="button" role="tab" data-tab="tools">Tools</button>
+    <button type="button" role="tab" data-tab="tools">Toolkit</button>
     <button type="button" role="tab" data-tab="system">System</button>
   </div>
 </div>
@@ -271,13 +271,26 @@
 
   <section class="tab" id="tab-tools" hidden>
     <div class="card panel full">
+      <div class="toolkit" aria-labelledby="toolkitTitle">
+        <h2 id="toolkitTitle">Toolkit</h2>
+        <div class="toolkit-grid">
+          <button type="button" data-kit="ping" aria-pressed="false"><strong>Ping</strong><span>Check latency and reachability</span></button>
+          <button type="button" data-kit="mtr" aria-pressed="false"><strong>MTR</strong><span>Watch latency and loss per hop</span></button>
+          <button type="button" data-kit="trace" aria-pressed="false"><strong>Traceroute</strong><span>See the path to a destination</span></button>
+          <button type="button" data-kit="tcp" aria-pressed="false"><strong>TCP port</strong><span>Check whether a service accepts connections</span></button>
+          <button type="button" data-kit="globalping" aria-pressed="false"><strong>Globalping</strong><span>Compare your ping with remote probes</span></button>
+          <button type="button" data-kit="speed" aria-pressed="false"><strong>Speed test</strong><span>Measure download and upload speed</span></button>
+          <button type="button" data-kit="limits" aria-pressed="false"><strong>App bandwidth limits</strong><span>Manage Windows upload limits</span></button>
+        </div>
+      </div>
+      <div class="tool-workspace" id="toolLocal">
       <form class="toolbar tool-bar" id="toolForm" autocomplete="off">
         <label class="search tool-target-field">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <input id="toolTarget" placeholder="IP address or hostname, e.g. 8.8.8.8 or example.com" aria-label="IP address or hostname to test" spellcheck="false" enterkeyhint="go">
         </label>
         <button type="submit" class="btn primary sm" id="toolGo">Test</button>
-        <button type="button" class="btn sm" id="compareOpen">Compare locations</button><span class="tool-note" id="toolNote">Starts your last-used test. Switch between MTR, traceroute, ping and TCP below.</span>
+        <span class="tool-note" id="toolNote">Starts your last-used test. Switch between MTR, traceroute, ping and TCP below.</span>
       </form>
       <div class="mon-bar" id="toolRecent" hidden></div>
       <div class="scroll tool-body">
@@ -287,6 +300,34 @@
         </div>
         <div class="tool-resolved" id="toolResolved" hidden></div>
         <div class="xpanel tool-panel" id="toolPanel" hidden></div>
+      </div>
+      </div>
+      <div class="tool-workspace toolkit-external" id="toolGlobal" hidden>
+        <form id="compareForm">
+          <h3>Compare locations</h3>
+          <label class="kit-field">Public IP or hostname <input class="field" id="compareTarget" required maxlength="253" placeholder="e.g. 9.9.9.9"></label>
+          <fieldset class="kit-locations">
+            <legend>Probe locations <small id="probeCount"></small></legend>
+            <div id="probeChoices" class="kit-pills"></div>
+            <div class="kit-add"><input class="field" id="compareLocation" maxlength="100" placeholder="City, country or network" aria-label="Custom probe location"><button type="button" class="btn" id="addProbe">Add location</button></div>
+          </fieldset>
+          <details class="kit-note"><summary>What gets shared?</summary><p>Globalping receives the resolved IP and selected probe locations. Remote measurement inputs and results can be public. Anycast addresses can reach different servers from different locations.</p></details>
+          <button class="btn primary" id="compareRun">Run comparison</button>
+          <div id="compareResults" aria-live="polite"></div>
+        </form>
+      </div>
+      <div class="tool-workspace toolkit-external" id="toolSpeed" hidden>
+        <h3>Internet speed test</h3>
+        <p class="row-note">Runs an estimated throughput test against Cloudflare using about 28 MB of data. Pause other large transfers for a cleaner reading.</p>
+        <button type="button" class="btn primary" id="speedRun">Run speed test</button>
+        <div id="speedResult" aria-live="polite"></div>
+      </div>
+      <div class="tool-workspace toolkit-external" id="toolLimits" hidden>
+        <h3>App bandwidth limits</h3>
+        <p class="row-note" id="limitSupport">Windows QoS enforces an upload cap. Download and combined traffic caps require a different traffic-shaping backend.</p>
+        <label class="kit-field">Application <select class="field" id="limitPick"></select></label>
+        <button type="button" class="btn primary" id="openLimit" disabled>Manage upload limit</button>
+        <p id="limitListStatus" role="status"></p>
       </div>
     </div>
   </section>
@@ -362,21 +403,10 @@
   <a href="#" data-link="https://db-ip.com">IP Geolocation by DB-IP</a>
 </footer>
 
-<dialog id="compareDialog" aria-labelledby="compareTitle" class="preview-dialog">
-  <form id="compareForm">
-    <h3 id="compareTitle">Compare pings with Globalping</h3>
-    <label>Public IP or hostname <input class="field" id="compareTarget" required maxlength="253"></label>
-    <label>Probe locations, separated by commas <input class="field" id="compareLocations" value="Johannesburg, London, Frankfurt" required maxlength="300"></label>
-    <p>Globalping receives the resolved IP and probe locations. Remote measurement inputs and results can be public. An anycast IP can reach different servers from each location.</p>
-    <button class="btn primary" id="compareRun">Run comparison</button>
-    <button class="btn" type="button" id="compareClose">Close</button>
-    <div id="compareResults" aria-live="polite"></div>
-  </form>
-</dialog>
 <dialog id="limitDialog" aria-labelledby="limitTitle" class="preview-dialog">
   <form id="limitForm">
-    <h3 id="limitTitle">Application upload limit</h3>
-    <p id="limitApp"></p>
+    <h3 id="limitTitle">Application bandwidth</h3>
+    <p id="limitApp"></p><dl class="limit-directions"><div><dt>Download</dt><dd>Unavailable in this preview</dd></div><div><dt>Combined</dt><dd>Unavailable in this preview</dd></div></dl>
     <label>Maximum upload (kbps) <input class="field" id="limitRate" type="number" min="10" max="1000000" required></label>
     <p>Windows QoS applies this limit to outgoing traffic from the executable. It stays active until removed or Windows restarts. Start a new connection to test it.</p>
     <button class="btn primary" id="limitApply" disabled>Apply limit</button>
