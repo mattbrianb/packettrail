@@ -3237,6 +3237,55 @@ function placeSheet() {
   const top = $('.chrome').getBoundingClientRect().bottom + 10;
   document.documentElement.style.setProperty('--sheet-top', top + 'px');
 }
+function initSheetResize(handle) {
+  const panel = handle.parentElement;
+  const storageKey = panel.id + 'Width';
+  const minWidth = parseFloat(getComputedStyle(panel).getPropertyValue('--sheet-min-width'));
+  let preferred = saved.get(storageKey, null);
+  let drag = null;
+  const width = () => panel.getBoundingClientRect().width;
+  const max = () => Math.max(0, innerWidth - 24);
+  const min = () => Math.min(minWidth, max());
+  const clamp = value => Math.round(Math.max(min(), Math.min(max(), value)));
+  const apply = () => {
+    if (Number.isFinite(preferred)) panel.style.setProperty('--detail-width', preferred + 'px');
+    else panel.style.removeProperty('--detail-width');
+    handle.setAttribute('aria-valuemin', min());
+    handle.setAttribute('aria-valuemax', max());
+    handle.setAttribute('aria-valuenow', Math.round(width()));
+  };
+  const setWidth = value => {
+    preferred = value;
+    apply();
+    saved.set(storageKey, preferred);
+  };
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || drag) return;
+    drag = {id:e.pointerId, x:e.clientX, width:width()};
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    preferred = clamp(drag.width + drag.x - e.clientX);
+    apply();
+  });
+  handle.addEventListener('lostpointercapture', e => {
+    if (drag?.id !== e.pointerId) return;
+    drag = null;
+    saved.set(storageKey, preferred);
+  });
+  handle.addEventListener('dblclick', () => setWidth(null));
+  handle.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? min() : e.key === 'End' ? max() : width() + (e.key === 'ArrowLeft' ? 32 : -32);
+    setWidth(clamp(next));
+  });
+  window.addEventListener('resize', apply);
+  apply();
+}
+$$('.sheet-resize').forEach(initSheetResize);
+
 // Side panels narrower than 900 px stack their two-column detail grids
 // (.sheet-panel.narrow .xgrid). This used to be a CSS container query, but in
 // WebKit (the Mac and Linux window) content replaced inside a size query

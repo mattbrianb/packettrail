@@ -364,8 +364,10 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0
   top: var(--sheet-top, 74px);
   right: 12px;
   bottom: 12px;
-  width: min(1180px, calc(100vw - 360px));
-  min-width: min(720px, calc(100vw - 24px));
+  --sheet-default-width: min(1180px, calc(100vw - 360px));
+  --sheet-min-width: 720px;
+  width: min(var(--detail-width, var(--sheet-default-width)), calc(100vw - 24px));
+  min-width: min(var(--sheet-min-width), calc(100vw - 24px));
   display: flex;
   flex-direction: column;
   border-radius: 22px;
@@ -395,8 +397,31 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0
   transition: transform 440ms var(--spring), visibility 0s;
 }
 .sheet-panel #detailBody { flex: 1; min-height: 0; }
+.sheet-resize {
+  position: absolute;
+  inset: 22px auto 22px -6px;
+  z-index: 3;
+  width: 13px;
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  border-radius: 6px;
+}
+.sheet-resize::after {
+  content: "";
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+.sheet-resize:hover::after, .sheet-resize:focus-visible::after, .sheet-resize:active::after { background: var(--accent); }
+@media (max-width: 800px) {
+  .sheet-panel { width: calc(100vw - 24px); }
+  .sheet-resize { display: none; }
+}
 /* Inspector: row details from Remote IPs, Networks and Peering */
-.sheet-panel.inspector { z-index: 9; width: min(1000px, calc(100vw - 340px)); min-width: min(640px, calc(100vw - 24px)); }
+.sheet-panel.inspector { z-index: 9; --sheet-default-width: min(1000px, calc(100vw - 340px)); --sheet-min-width: 640px; }
 .insp-close { position: absolute; top: 12px; right: 12px; z-index: 2; }
 .insp-body { flex: 1; min-height: 0; overflow: auto; border-radius: inherit; }
 .xpanel.in-sheet {

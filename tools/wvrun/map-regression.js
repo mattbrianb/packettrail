@@ -35,6 +35,21 @@ async function packetTrailRegression() {
   assert(assessed[4].status==='anycast' && assessed[4].label.includes('South Africa'),'Anycast region not qualified');
   assert(assessed[2].status==='conflict' && assessed[2].reason.includes('either database'),'Conflict certainty overstated');
   assert(routeLocations([sa[4]])[0].label==='Anycast · site unknown','Anycast guessed a location without route evidence');
+  const backbone = [
+    make(5,-26.2,28.0,{asn:36994,cc:'ZA',city:'Johannesburg',best:11}),
+    make(6,-6.2,106.8,{asn:8075,city:'Jakarta',best:195}),
+    make(7,35.2,129.1,{asn:8075,city:'Busan',best:196}),
+    make(8,39,-77.5,{asn:8075,city:'Ashburn',best:196}),
+    make(9,-33.9,151.2,{asn:8075,city:'Sydney',best:197}),
+    make(10,60.7,17.1,{asn:8075,city:'Gävle',best:196}),
+  ];
+  const screened = routeLocations(backbone);
+  assert(screened.filter(l=>l.plotted).length===1,'Misleading backbone locations plotted');
+  assert(screened[1].reason.includes('Jakarta'),'Withheld lookup evidence missing');
+  const regional = backbone.slice(1,4).map((hop,i)=>({...hop,lat:50+i,lon:4+i}));
+  assert(routeLocations(regional).every(l=>l.plotted),'Coherent regional estimates withheld');
+  map.update({hops:[...backbone,make(11,51.5,-.1,{asn:64511,best:196})]});
+  assert(map.points.length===2 && !map.svg.querySelector('.map-lines path'),'Route connected across an uncertain segment');
   const us=routeLocations([make(1,37,-122,{cc:'US',best:2}),make(2,38,-121,{cc:'US',best:8}),make(3,37,-122,{cc:'US',addr:'8.8.8.8',best:10})]);
   assert(us[2].label.includes('United States'),'Region inference was tied to one country');
   assert(routeLocations([make(1,37,-122,{asn:15169,best:10})])[0].plotted,'An entire ASN was assumed to be anycast');

@@ -5,11 +5,34 @@ function routeDistance(a,b) {
   const p=routeRadians(a.lat),q=routeRadians(b.lat),dl=routeRadians(a.lon-b.lon);
   return 6371*2*Math.asin(Math.min(1,Math.sqrt(Math.sin((p-q)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(dl/2)**2)));
 }
+function hasRouteCoordinates(h) {
+  return h.addr && !h.scope && Number.isFinite(h.lat) && Number.isFinite(h.lon) && Math.abs(h.lat)<=90 && Math.abs(h.lon)<=180;
+}
+
+function uncertainBackboneLocations(hops) {
+  const candidates = hops.filter(h => hasRouteCoordinates(h) && h.asn > 0 &&
+    h.recv > 0 && Number.isFinite(h.best) && h.best > 0 &&
+    !ROUTE_ANYCAST.has(h.addr.toLowerCase()));
+  const uncertain = new Set();
+  for (const hop of candidates) {
+    // Similar origin RTTs alone do not measure the time between routers.
+    // Flag weak geographic evidence when several nearby hops in one network
+    // have similar RTTs but the database places them far apart.
+    const peers = candidates.filter(other => other.asn === hop.asn &&
+      Math.abs(other.ttl - hop.ttl) <= 8 && Math.abs(other.best - hop.best) <= 12);
+    if (peers.length >= 3 && peers.some(other => routeDistance(other, hop) > 2500)) {
+      uncertain.add(hop.ttl);
+    }
+  }
+  return uncertain;
+}
+
 function routeLocations(hops) {
+  const uncertain = uncertainBackboneLocations(hops);
   const accepted=[];
   return hops.map(h=>{
     const database=[h.city,h.cc].filter(Boolean).join(', ') || 'Unknown';
-    const valid=h.addr && !h.scope && Number.isFinite(h.lat) && Number.isFinite(h.lon) && Math.abs(h.lat)<=90 && Math.abs(h.lon)<=180;
+    const valid=hasRouteCoordinates(h);
     const timed=h.recv>=3 && Number.isFinite(h.best) && h.best>0;
     const anycast=ROUTE_ANYCAST.has((h.addr || '').toLowerCase());
     // These are independently measured RTTs from the same origin. Never use
@@ -24,6 +47,11 @@ function routeLocations(hops) {
       status=anycast?'anycast':'conflict';
       label=country ? `Likely ${new Intl.DisplayNames(['en'],{type:'region'}).of(country)} · inferred region` : anycast?'Anycast · site unknown':'Location uncertain';
       reason=(anycast?'Known anycast service; one IP can answer from multiple sites. ':'')+(conflict?'Database coordinates conflict with earlier hop estimates and measured timing; either database location may be wrong. ':'')+(country?'Earlier low-latency hops suggest this country, but no exact site is established. ':'')+`Database reports: ${database}. Precise pin withheld.`;
+    }
+    if (status === 'database' && uncertain.has(h.ttl)) {
+      status = 'uncertain';
+      label = 'Location uncertain';
+      reason = 'Nearby hops in this network have similar RTTs but widely separated database coordinates. Database reports: '+database+'. Precise pin withheld.';
     }
     const plotted=valid && status==='database';
     if(plotted)accepted.push(h);
@@ -128,6 +156,10 @@ class RouteMap {
     const w=Math.min(720,Math.max(30,x1-x0+24,(y1-y0+24)*2));
     this.view=[(x0+x1-w)/2,(y0+y1-w/2)/2,w,w/2];this.applyView();
   }
+  connects(a,b) {
+    return !this.locations.some(loc => loc.h.ttl > a.ttl && loc.h.ttl < b.ttl &&
+      ['conflict','anycast','uncertain'].includes(loc.status));
+  }
   update(d) {
     this.hops=d.hops || [];
     this.locations=routeLocations(this.hops);
@@ -136,6 +168,7 @@ class RouteMap {
     let lines='';
     for(let i=1;i<points.length;i++) {
       const a=points[i-1],b=points[i],gap=b.h.ttl-a.h.ttl>1;
+      if (!this.connects(a.h,b.h)) continue;
       let x=b.x;
       if(x-a.x>360)x-=720;if(a.x-x>360)x+=720;
       const path=`M${a.x},${a.y}L${x},${b.y}`;
@@ -151,7 +184,12 @@ class RouteMap {
     if(this.select._html!==options){this.select.innerHTML=options;this.select._html=options;}
     if(!this.hops.some(h=>h.ttl===this.selected))this.selected=points[0]?.h.ttl ?? this.hops[0]?.ttl;
     const count=points.length, missing=this.hops.length-count;
-    this.el.querySelector('.map-caption').textContent=count ? `${count} of ${this.hops.length} hops mapped${missing ? ` · ${missing} private, unknown, anycast or conflicting locations` : ''}. Dashed lines span unmapped hops. Yellow: loss or a hop increase of 50 ms or more; red: at least 50% loss.` : this.locations.some(l=>l.status==='anycast' || l.status==='conflict') ? 'No reliable pins for this route. Anycast or conflicting database locations are withheld; select a hop for the evidence.' : 'No public hop locations yet. Run a trace and check that the City database is installed in Settings.';
+    const withheld=this.locations.filter(l=>['anycast','conflict','uncertain'].includes(l.status)).length;
+    this.el.querySelector('.map-caption').textContent = count
+      ? count+' of '+this.hops.length+' hops mapped'+(missing ? ' · '+missing+' unmapped' : '')+'.'+
+        (withheld ? ' '+withheld+' uncertain location estimates withheld. Lines stop at those gaps.' : '')+
+        ' Dashed lines span hops without coordinates. Yellow marks probe loss or an increase of at least 50 ms; red marks at least 50% loss.'
+      : withheld ? 'Location estimates were withheld. Select a hop to see its evidence.' : 'No public hop locations yet. Run a trace and check that the City database is installed in Settings.';
     if(count && !this.fitted){this.fit();this.fitted=true;}
     this.details();
   }
@@ -226,7 +264,9 @@ class RouteGlobe {
     ctx.save();ctx.beginPath();ctx.arc(180,180,r,0,Math.PI*2);ctx.clip();ctx.strokeStyle=style.color;ctx.lineWidth=1.2;
     const points=this.owner.points || [];
     for(let i=1;i<points.length;i++){
-      const a=points[i-1].h,b=points[i].h,vec=h=>{const p=routeRadians(h.lat),q=routeRadians(h.lon);return [Math.cos(p)*Math.cos(q),Math.cos(p)*Math.sin(q),Math.sin(p)];};
+      const a=points[i-1].h,b=points[i].h;
+      if (!this.owner.connects(a,b)) continue;
+      const vec=h=>{const p=routeRadians(h.lat),q=routeRadians(h.lon);return [Math.cos(p)*Math.cos(q),Math.cos(p)*Math.sin(q),Math.sin(p)];};
       const va=vec(a),vb=vec(b),angle=Math.acos(Math.max(-1,Math.min(1,va.reduce((s,n,j)=>s+n*vb[j],0))));
       if(angle<.00001 || Math.abs(Math.sin(angle))<.00001)continue;
       ctx.setLineDash(b.ttl-a.ttl>1?[3,3]:[]);ctx.beginPath();let started=false;
