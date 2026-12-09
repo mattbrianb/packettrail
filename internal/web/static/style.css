@@ -1337,3 +1337,26 @@ tr + .process-section th { padding-block-start: 20px; }
   margin-inline-start: 6px;
   border-block-start: 1px solid var(--hair);
 }
+
+.rate-bar { display:block; background:linear-gradient(to right,var(--accent-soft) var(--share),transparent var(--share)); padding:4px; border-radius:3px; }
+#activeApps[aria-pressed=true], #incidents[aria-pressed=true], .hop-sequence [aria-current=true] { background:var(--accent-soft); color:var(--accent); }
+#columnsDialog, #jumpDialog { padding:18px; width:min(460px,92vw); max-height:78vh; overflow:auto; }
+#columnChoices { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
+#jumpDialog form, #healthBar:not([hidden]), .hop-sequence { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+#jumpInput { flex:1; min-width:130px; }
+#jumpResults button { display:block; width:100%; padding:11px; text-align:left; border:0; border-radius:6px; background:transparent; color:inherit; overflow-wrap:anywhere; }
+#jumpResults button:hover, #jumpResults button:focus-visible { background:var(--accent-soft); }
+#healthBar { padding:8px 4px; }
+#healthText { margin-right:auto; }
+#incidentList { max-height:180px; overflow:auto; padding:12px; line-height:1.8; }
+#clearPin { position:absolute; bottom:0; right:0; z-index:4; }
+#mainChart { cursor:crosshair; }
+button.process-section-label { background:transparent; color:inherit; font:inherit; width:100%; border:0; padding:0; cursor:pointer; }
+.process-section-label::before { content:'▸'; }
+.process-section-label[aria-expanded=true]::before { content:'▾'; }
+.hop-sequence { margin:10px 0; }
+
+#updateNotes summary { cursor:pointer; padding:8px 0; font-weight:600; }
+#updateNotes details div { white-space:pre-wrap; padding-bottom:8px; }
+
+@media (max-width: 680px) { #tab-apps .toolbar { flex-wrap:wrap; gap:8px; } }

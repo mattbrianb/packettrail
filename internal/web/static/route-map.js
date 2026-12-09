@@ -42,6 +42,31 @@ class RouteMap {
       <svg class="route-map-svg" viewBox="0 0 720 360" role="group" tabindex="0" aria-label="Estimated route locations. Drag or use arrow keys to pan; use zoom buttons."><image href="world-land.svg" width="720" height="360"/><g class="map-lines"></g><g class="map-points"></g></svg>
       <canvas class="route-globe" width="360" height="360" tabindex="0" role="img" aria-label="Globe of estimated hop locations. Drag or use arrow keys to rotate. Select hops using the Hop menu." hidden></canvas><div class="map-detail" aria-live="polite"></div><p class="map-caption"></p><p class="map-disclaimer">Approximate IP locations · lines connect observed hops, not physical cable routes. Map: Natural Earth · locations: DB-IP.</p>`;
     this.svg = el.querySelector('svg');
+    this.sequence = document.createElement('div');
+    this.sequence.className = 'hop-sequence';
+    el.querySelector('.map-detail').after(this.sequence);
+    this.replay = document.createElement('button');
+    this.replay.className = 'btn sm';
+    this.replay.textContent = 'Replay hops';
+    el.querySelector('.map-controls').append(this.replay);
+    this.replay.onclick = () => {
+      if (this.timer) return this.stopReplay();
+      if (!this.hops?.length) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.selected = this.hops[(this.hops.findIndex(h => h.ttl === this.selected)+1)%this.hops.length].ttl;
+        this.details();
+        return;
+      }
+      let index = 0;
+      const advance = () => {
+        if (!el.getClientRects().length || index >= this.hops.length) return this.stopReplay();
+        this.selected = this.hops[index++].ttl;
+        this.details();
+        this.timer = setTimeout(advance, 1100);
+      };
+      this.replay.textContent = 'Stop replay';
+      advance();
+    };
     this.select = el.querySelector('select');
     el.addEventListener('click', e => {
       const action = e.target.closest('[data-map]')?.dataset.map;
@@ -50,12 +75,12 @@ class RouteMap {
       if (action === 'world') { if(this.mode==='globe'){this.globe.reset();return;} this.view = [0, 0, 720, 360]; this.applyView(); }
       if (action === 'in' || action === 'out') this.zoom(action === 'in' ? .65 : 1.5);
       const point = e.target.closest('[data-hop]');
-      if (point) { this.selected = Number(point.dataset.hop); this.details(); }
+      if (point) { this.stopReplay(); this.selected = Number(point.dataset.hop); this.details(); }
     });
     el.addEventListener('keydown', e => {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-hop]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+      if (!e.target.matches('button') && (e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-hop]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
     });
-    this.select.addEventListener('change', () => { this.selected = Number(this.select.value); this.details(); });
+    this.select.addEventListener('change', () => { this.stopReplay(); this.selected = Number(this.select.value); this.details(); });
     this.svg.addEventListener('keydown', e => {
       if (e.target !== this.svg || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
       e.preventDefault();
@@ -130,7 +155,28 @@ class RouteMap {
     if(count && !this.fitted){this.fit();this.fitted=true;}
     this.details();
   }
+  stopReplay() {
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.replay.textContent = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Next hop' : 'Replay hops';
+  }
   details() {
+    if (!this.timer && this.replay.textContent !== 'Stop replay') this.stopReplay();
+    this.replay.disabled = !this.hops?.length;
+    const locations = this.locations || [];
+    while (this.sequence.children.length > locations.length) this.sequence.lastChild.remove();
+    locations.forEach((loc,i) => {
+      let button = this.sequence.children[i];
+      if (!button) {
+        button = document.createElement('button');
+        button.className = 'btn sm';
+        this.sequence.append(button);
+      }
+      button.dataset.hop = loc.h.ttl;
+      button.textContent = loc.h.ttl + ' · ' + (loc.status === 'database' ? loc.h.city || loc.h.cc || loc.h.addr : loc.label);
+      button.title = loc.reason;
+      button.setAttribute('aria-current',loc.h.ttl === this.selected);
+    });
     const h=this.hops?.find(h=>h.ttl===this.selected);
     const location=this.locations?.find(l=>l.h===h);
     this.select.value=String(this.selected);
@@ -151,7 +197,7 @@ class RouteGlobe {
     canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;this.drag={x:e.clientX,y:e.clientY,lon:this.lon,lat:this.lat};canvas.setPointerCapture(e.pointerId);});
     canvas.addEventListener('pointermove',e=>{if(!this.drag)return;this.lon=this.drag.lon-(e.clientX-this.drag.x)*.5/this.scale;this.lat=Math.max(-85,Math.min(85,this.drag.lat+(e.clientY-this.drag.y)*.5/this.scale));this.schedule();});
     canvas.addEventListener('pointerup',e=>{
-      if(this.drag && Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)<5){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*360/r.height;const hit=this.hits.find(p=>Math.hypot(p.x-x,p.y-y)<10);if(hit){owner.selected=hit.h.ttl;owner.details();}}
+      if(this.drag && Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)<5){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*360/r.height;const hit=this.hits.find(p=>Math.hypot(p.x-x,p.y-y)<10);if(hit){owner.stopReplay();owner.selected=hit.h.ttl;owner.details();}}
       this.drag=null;
     });
     for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{this.drag=null;});

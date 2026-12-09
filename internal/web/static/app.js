@@ -220,7 +220,7 @@ class Table {
   }
   // Details open in the right-hand inspector instead of under the row.
   sheetMode() { return !!(this.opts.expand && this.opts.expand.sheet); }
-  visible() { return this.cols.filter(c => !c.hidden); }
+  visible() { return this.cols.filter(c => !c.hidden && !c.omitted); }
   key(r) { return this.opts.rowKey ? this.opts.rowKey(r) : JSON.stringify(r); }
   setRows(rows) { this.rows = rows || []; this.render(); }
   value(c, r) { return c.sortVal ? c.sortVal(r) : r[c.key]; }
@@ -271,6 +271,7 @@ class Table {
   }
   render(force) {
     const filtered = this.filtered();
+    if (this.id === "apps") updateRateScale(filtered);
     const rows = this.opts.displayRows ? this.opts.displayRows(filtered, this.rows) : filtered;
     this.pending = !force && this.frozen();
     this.updateCount(this.opts.displayRows ? filtered : rows);
@@ -301,8 +302,14 @@ class Table {
           const tr = document.createElement('tr');
           tr.className = 'process-section';
           const th = document.createElement('th');
-          const label = document.createElement('span');
+          const label = document.createElement('button');
           label.className = 'process-section-label';
+          const name = r.section;
+          label.onclick = () => {
+            if (closedSections.has(name)) closedSections.delete(name);
+            else closedSections.add(name);
+            this.render(true);
+          };
           const count = document.createElement('span');
           count.className = 'process-section-count';
           label.append(r.section + ' ', count);
@@ -312,7 +319,9 @@ class Table {
           this.ents.set(key, ent);
         }
         ent.tr.firstChild.colSpan = cols.length;
-        ent.count.textContent = '(' + r.count + ')';
+        ent.count.parentElement.setAttribute('aria-expanded', !closedSections.has(r.section));
+        ent.count.title = 'Sum of process memory. Shared pages may be counted more than once.';
+        ent.count.textContent = '(' + r.count + ')　' + (r.filtered ? 'Filtered · ' : '') + r.cpu.toFixed(1) + '% CPU　' + fmtBytes(r.mem);
         skipClosing();
         if (cursor === ent.tr) cursor = cursor.nextSibling;
         else this.tbody.insertBefore(ent.tr, cursor);
@@ -1233,6 +1242,45 @@ tables.apps = new Table('apps', [
   selected: r => r.key === state.app,
 });
 
+let rateScale = 0, scaleUntil = 0;
+function updateRateScale(rows) {
+  const peak = rows.reduce((v,r) => Math.max(v, r.rateIn + r.rateOut), 0);
+  if (peak > rateScale || performance.now() >= scaleUntil) {
+    rateScale = peak;
+    scaleUntil = performance.now() + 3000;
+  }
+}
+tables.apps.cols.find(c => c.key === 'rateSum').html = r => {
+  const rate = r.rateIn + r.rateOut;
+  const width = rateScale ? 100 * rate / rateScale : 0;
+  return '<span class="rate-bar" style="--share:' + width + '%">' + fmtRate(rate) + '</span>';
+};
+$('#activeApps').onclick = e => {
+  const active = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', active);
+  tables.apps.opts.prefilter = active ? r => r.rateIn + r.rateOut > 0 : null;
+  tables.apps.render(true);
+};
+$('#columnsBtn').onclick = () => $('#columnsDialog').showModal();
+for (const col of tables.apps.cols.filter(c => !c.hidden && c.key !== 'name')) {
+  col.omitted = saved.get('omit.' + col.key, false);
+  const label = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = !col.omitted;
+  label.append(box, ' ' + col.label);
+  $('#columnChoices').append(label);
+  if (col.omitted && tables.apps.sort.key === col.key) tables.apps.sort = {key:'name',dir:1};
+  box.onchange = () => {
+    col.omitted = !box.checked;
+    saved.set('omit.' + col.key, col.omitted);
+    if (col.omitted && tables.apps.sort.key === col.key) tables.apps.sort = {key:'name',dir:1};
+    tables.apps.ents.clear();
+    tables.apps.tbody.replaceChildren();
+    tables.apps.render(true);
+  };
+}
+
 tables.flows = new Table('flows', [
   chevCol(),
   { key: 'proto', label: 'Proto', cls: 'dim' },
@@ -1523,7 +1571,7 @@ class Chart {
     if (n < 2) {
       g.textAlign = 'center';
       g.fillText('No traffic recorded for this period yet', pl + cw / 2, pt + ch / 2);
-      this.showTip(null);
+      this.showTip(this.pin, 0, w);
       return;
     }
     const X = i => pl + (cw * i) / (n - 1);
@@ -1566,7 +1614,7 @@ class Chart {
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = col; g.fill();
       g.lineWidth = 1.5; g.strokeStyle = card; g.stroke();
     };
-    const hi = this.hover;
+    const hi = this.pin ? pts.findIndex(p => p.t === this.pin.t) : this.hover;
     if (hi >= 0 && hi < n) {
       const x = Math.round(X(hi)) + 0.5;
       g.strokeStyle = cssColor('--hair-strong');
@@ -1574,18 +1622,18 @@ class Chart {
       g.beginPath(); g.moveTo(x, pt); g.lineTo(x, pt + ch); g.stroke();
       dot(X(hi), Y(pts[hi].out), cssColor('--tx'), 3);
       dot(X(hi), Y(pts[hi].in), cssColor('--rx'), 3);
-      this.showTip(pts[hi], X(hi), w);
+      this.showTip(this.pin || pts[hi], X(hi), w);
     } else {
       if (step === 1) dot(X(n - 1), Y(pts[n - 1].in), cssColor('--rx'), 2.5);
-      this.showTip(null);
+      this.showTip(this.pin, 0, w);
     }
   }
   showTip(p, x, w) {
     if (!this.tip) return;
     if (!p) { this.tip.classList.remove('show'); return; }
-    const step = this.step;
+    const step = this.pin?.step || this.step;
     const when = step > 1 ? `${isoTime(p.t)} · avg over ${step >= 3600 ? step / 3600 + ' h' : step / 60 + ' min'}` : isoTime(p.t);
-    this.tip.innerHTML = `<div class="t">${esc(when)}</div><div class="r rx"><i></i>${fmtRateAlways(p.in / step)}</div><div class="r tx"><i></i>${fmtRateAlways(p.out / step)}</div>`;
+    this.tip.innerHTML = `<div class="t">${esc((this.pin ? "Pinned · " : "") + when)}</div><div class="r rx"><i></i>${fmtRateAlways(p.in / step)}</div><div class="r tx"><i></i>${fmtRateAlways(p.out / step)}</div>`;
     const tw = this.tip.offsetWidth || 160;
     const left = x + 14 + tw > w ? x - tw - 14 : x + 14;
     this.tip.style.left = Math.max(0, left) + 'px';
@@ -1594,6 +1642,29 @@ class Chart {
 }
 
 const mainChart = new Chart($('#mainChart'), $('#mainTip'));
+function pinSample(index) {
+  const point = mainChart.points[index];
+  mainChart.pin = point ? {...point, step:mainChart.step} : null;
+  $('#clearPin').hidden = !point;
+  mainChart.hover = -1;
+  mainChart.draw();
+}
+$('#clearPin').onclick = () => pinSample(-1);
+$('#mainChart').onclick = e => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const last = mainChart.points.length - 1;
+  const fraction = (e.clientX - rect.left - mainChart.pl) / (rect.width - mainChart.pl - mainChart.pr);
+  pinSample(Math.max(0, Math.min(last, Math.round(fraction * last))));
+};
+$('#mainChart').onkeydown = e => {
+  if (!['ArrowLeft','ArrowRight','Enter'].includes(e.key)) return;
+  e.preventDefault();
+  const last = mainChart.points.length - 1;
+  const i = mainChart.points.findIndex(p => p.t === mainChart.pin?.t);
+  const delta = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+  pinSample(i < 0 ? last : Math.max(0,Math.min(last,i+delta)));
+};
+
 const appChart = new Chart($('#appChart'), $('#appTip'));
 
 // ---------------------------------------------------------------- data loading
@@ -1709,7 +1780,27 @@ function renderUpdate(u, s) {
   }
   $('#updateDetails').hidden = !u.available;
   if (!u.available) return;
-  $('#updateNotes').textContent = u.notes || 'No release notes provided.';
+  const notes = $('#updateNotes');
+  const body = u.notes || 'No release notes provided.';
+  if (notes.dataset.version !== u.version || notes.lastBody !== body) {
+    notes.dataset.version = u.version;
+    notes.lastBody = body;
+    notes.replaceChildren();
+    for (const part of body.split(/\n(?=v\d+\.\d+\.\d+\r?\n)/)) {
+      const lines = part.trim().split(/\r?\n/);
+      const version = /^v\d+\.\d+\.\d+$/.test(lines[0]) ? lines.shift() : 'v'+u.version;
+      const heading = lines[0]?.match(/^## (.+)$/);
+      const title = heading ? lines.shift().slice(3) : lines[0]?.replace(/^[-*] /,'').split('. ')[0] || '';
+      const details = document.createElement('details');
+      details.open = !notes.childElementCount;
+      const summary = document.createElement('summary');
+      summary.textContent = version+' · '+title.slice(0,100);
+      const content = document.createElement('div');
+      content.textContent = lines.join('\n');
+      details.append(summary,content);
+      notes.append(details);
+    }
+  }
   const downloading = !!u.downloading;
   $('#updateDownload').disabled = !u.assetReady || downloading || !!u.path;
   $('#updateDownload').textContent = downloading ? 'Downloading…' : u.path ? 'Downloaded and verified' : 'Download update';
@@ -1951,6 +2042,70 @@ async function addMonitor(body) {
   }
 }
 
+function healthGroup(m) {
+  if (!m.enabled) return 'paused';
+  if (m.error || m.health === 'bad' || m.health === 'warn') return 'need attention';
+  return m.health === 'ok' ? 'healthy' : 'pending';
+}
+function renderHealth() {
+  const groups = ['need attention','pending','healthy','paused'];
+  const counts = groups.map(g => monState.list.filter(m => healthGroup(m) === g).length);
+  $('#healthBar').hidden = !monState.list.length;
+  $('#healthText').textContent = groups.map((g,i) => counts[i] ? counts[i]+' '+g : '').filter(Boolean).join(' · ');
+  const ordered = monState.list.slice();
+  if ($('#healthSort').value === 'health') {
+    ordered.sort((a,b) => groups.indexOf(healthGroup(a)) - groups.indexOf(healthGroup(b)));
+  }
+  const list = $('#monList');
+  let cursor = list.querySelector('.mon-card');
+  for (const m of ordered) {
+    const card = monState.cards.get(m.id);
+    if (!card) continue;
+    if (cursor !== card) list.insertBefore(card,cursor);
+    else cursor = cursor.nextElementSibling;
+  }
+  renderIncidents();
+}
+function renderIncidents() {
+  const box = $('#incidentList');
+  if (box.hidden) return;
+  const events = [];
+  let missing = 0;
+  for (const m of monState.list) {
+    const card = monState.cards.get(m.id);
+    const series = card?._series;
+    if (!series || card.seriesPeriod !== state.period) { missing++; continue; }
+    let event;
+    const gap = Math.max(series.step || 1, m.interval || 1);
+    for (const p of series.points || []) {
+      if (!p.sent) continue;
+      if (p.recv >= p.sent) { event = null; continue; }
+      if (!event || p.t - event.end > gap * 1.5) {
+        event = {name:m.name || m.target, start:p.t, end:p.t, lost:0, sent:0};
+        events.push(event);
+      }
+      event.end = p.t;
+      event.lost += p.sent - p.recv;
+      event.sent += p.sent;
+    }
+  }
+  events.sort((a,b) => b.end - a.end);
+  const lines = events.slice(0,50).map(e => {
+    const span = e.end > e.start ? ' to '+isoTime(e.end)+' ('+(e.end-e.start)+' s between samples)' : '';
+    return '<div><strong>'+esc(e.name)+'</strong> · '+esc(isoTime(e.start)+span)+' · '+e.lost+' of '+e.sent+' probes lost</div>';
+  });
+  box.innerHTML = '<strong>Probe loss in the selected period</strong> · Latest 50 groups of affected samples. Gaps and historical averages can obscure exact durations.' +
+    (missing ? '<div>Waiting for history from '+missing+' monitor(s).</div>' : '') +
+    (lines.join('') || '<div>No loss in available samples.</div>');
+}
+$('#healthSort').onchange = renderHealth;
+$('#incidents').onclick = e => {
+  const box = $('#incidentList');
+  box.hidden = !box.hidden;
+  e.currentTarget.setAttribute('aria-pressed', !box.hidden);
+  e.currentTarget.textContent = box.hidden ? 'Show incidents' : 'Hide incidents';
+  renderIncidents();
+};
 async function loadMonitors() {
   const d = await api('/api/monitors');
   monState.list = d.monitors || [];
@@ -1966,6 +2121,7 @@ async function loadMonitors() {
     fillMonCard(el, m);
   }
   for (const [id, el] of monState.cards) if (!seen.has(id)) { el.remove(); monState.cards.delete(id); }
+  renderHealth();
   $('#monEmpty').hidden = monState.list.length > 0;
   const sug = d.suggest || [];
   const sugHtml = sug.length
@@ -2010,11 +2166,16 @@ async function loadMonSeries() {
     const el = monState.cards.get(m.id);
     if (!el) return;
     try {
-      el._series = await api(`/api/monitors/series?id=${m.id}&period=${state.period}`);
-    } catch { return; }
+      const period = state.period;
+      const series = await api(`/api/monitors/series?id=${m.id}&period=${state.period}`);
+      if (period !== state.period) return;
+      el._series = series;
+      el.seriesPeriod = period;
+    } catch { el.seriesPeriod = null; return; }
     fillMonCard(el, m);
     drawMonChart($('.mon-chart', el), el._series, $('.mon-readout', el));
   }));
+  renderIncidents();
 }
 
 function renderChips() {
@@ -2623,6 +2784,7 @@ function utilHtml(r) {
   const u = Math.max(r.rxUtil, r.txUtil);
   return `<span class="meter-cell">${meter(u, lvlOf(u, 70, 85))}<span>${fmtPct(u, u < 10 ? 1 : 0)}</span></span>`;
 }
+const closedSections = new Set();
 const openProcessGroups = new Set();
 function processDisplayRows(processes, allProcesses = processes) {
   const appKeys = new Set(allProcesses.filter(p => p.desktopApp).map(p => p.path || p.name));
@@ -2647,7 +2809,11 @@ function processDisplayRows(processes, allProcesses = processes) {
   for (const isApp of [true, false]) {
     const section = sorted.filter(row => appKeys.has(row.path || row.name) === isApp);
     if (!section.length) continue;
-    result.push({section: isApp ? 'Apps' : 'Background processes', count: section.length});
+    const name = isApp ? 'Apps' : 'Background processes';
+    const cpu = section.reduce((sum,r) => sum + r.cpu, 0);
+    const mem = section.reduce((sum,r) => sum + r.mem, 0);
+    result.push({section: name, count: section.length, cpu, mem, filtered: processes.length !== allProcesses.length});
+    if (closedSections.has(name)) continue;
     for (const row of section) {
       result.push(row);
       if (row.members && openProcessGroups.has(row.groupKey)) {
@@ -3260,7 +3426,16 @@ document.addEventListener('click', async e => {
   if (a) { e.preventDefault(); openLink(a.dataset.link); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && !(e.target instanceof HTMLInputElement)) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+    e.preventDefault();
+    $('#jumpBtn').click();
+    return;
+  }
+  if (e.key === 'Escape' && mainChart.pin && !document.querySelector('dialog[open]')) {
+    pinSample(-1);
+    return;
+  }
+  if (e.key === '/' && !document.querySelector('dialog[open]') && !(e.target instanceof HTMLInputElement)) {
     const sec = $('#tab-' + state.tab);
     const inp = $$('input.filter', sec).filter(i => i.offsetParent).pop() || $('input.filter', sec);
     if (inp) { e.preventDefault(); inp.focus(); }
@@ -3276,6 +3451,60 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => { allSegs().forEach(placeThumb); placeSheet(); });
 $('#detailClose').addEventListener('click', closeApp);
 
+const jump = $('#jumpDialog');
+const jumpInput = $('#jumpInput');
+let jumpApps = [];
+function showActions() {
+  const query = jumpInput.value.trim();
+  const actions = [];
+  const target = value => {
+    setTab('tools');
+    $('#toolTarget').value = value;
+    $('#toolTarget').focus();
+  };
+  const isTarget = query && !/\s/.test(query);
+  if (isTarget) actions.push(['Prepare test for '+query, () => target(query)]);
+  for (const value of saved.get('toolRecent', [])) actions.push(['Recent target · '+value, () => target(value)]);
+  for (const tab of $$('#tabSeg [data-tab]')) actions.push(['Open '+tab.textContent.trim(), () => setTab(tab.dataset.tab)]);
+  actions.push(['Check for updates', () => { $('#settingsBtn').click(); $('#updateCheck').click(); }]);
+  for (const app of jumpApps) actions.push(['Open '+app.name+' connections', () => {
+    setTab('apps');
+    if (state.app !== app.key) selectApp(app);
+  }]);
+  const results = $('#jumpResults');
+  results.replaceChildren();
+  const matches = actions.filter(([label]) => label.toLowerCase().includes(query.toLowerCase()));
+  if (isTarget && matches.length > 1) matches.push(matches.shift());
+  if (!matches.length) results.textContent = 'No matching actions.';
+  for (const [label,run] of matches.slice(0,40)) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.onclick = () => { jump.close(); run(); };
+    results.append(button);
+  }
+}
+$('#jumpBtn').onclick = async () => {
+  jumpInput.value = '';
+  jumpApps = tables.apps.rows;
+  showActions();
+  jump.showModal();
+  jumpInput.focus();
+  try {
+    jumpApps = await api('/api/apps?period='+state.period);
+    if (document.activeElement === jumpInput) showActions();
+  } catch { /* Cached applications and navigation remain available. */ }
+};
+jumpInput.oninput = showActions;
+jumpInput.onkeydown = e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('#jumpResults button')?.click(); }
+};
+jump.onkeydown = e => {
+  if (!['ArrowUp','ArrowDown'].includes(e.key)) return;
+  const choices = [jumpInput,...$$('#jumpResults button')];
+  const i = choices.indexOf(document.activeElement);
+  e.preventDefault();
+  choices[(i + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length].focus();
+};
 function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
 async function exportTable(id) {
   const t = tables[id];

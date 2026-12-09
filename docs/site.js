@@ -273,7 +273,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 function play() {
-  if (running || reduce.matches || !visible || document.hidden) return;
+  if (demoView !== 'apps' || !demoPlaying || running || reduce.matches || !visible || document.hidden) return;
   running = true;
   start = 0;
   lastSort = -1;
@@ -281,6 +281,38 @@ function play() {
 }
 function stop() { running = false; cancelAnimationFrame(raf); }
 
+let demoPlaying = false;
+let demoView = 'apps';
+const playButton = document.createElement('button');
+playButton.textContent = 'Play demo';
+playButton.className = 'demo-play';
+stage.querySelector('.win-bar').append(playButton);
+playButton.hidden = reduce.matches;
+reduce.addEventListener('change', () => { playButton.hidden = reduce.matches || demoView !== 'apps'; });
+playButton.onclick = () => {
+  demoPlaying = !demoPlaying;
+  playButton.textContent = demoPlaying ? 'Pause demo' : 'Play demo';
+  if (demoPlaying) play(); else stop();
+};
+for (const button of stage.querySelectorAll('[data-demo]')) {
+  button.onclick = () => {
+    const view = demoView = button.dataset.demo;
+    if (view !== 'apps') stop(); else play();
+    playButton.hidden = reduce.matches || view !== 'apps';
+    for (const item of stage.querySelectorAll('[data-demo]')) item.setAttribute('aria-pressed', item === button);
+    for (const item of stage.querySelectorAll('[data-panel]')) item.hidden = item.dataset.panel !== view;
+    for (const item of stage.querySelectorAll('.w-head,.w-rows,.callout')) item.hidden = view !== 'apps';
+    const template = document.getElementById('demoMap');
+    if (view === 'map' && template) template.replaceWith(template.content.cloneNode(true));
+    if (view === 'apps') placeCallouts();
+  };
+}
+function openRelease() {
+  const entry = document.getElementById(location.hash.slice(1));
+  if (entry?.matches('#release-notes details')) entry.open = true;
+}
+addEventListener('hashchange',openRelease);
+openRelease();
 placeCallouts();
 poster();
 addEventListener('resize', placeCallouts);
