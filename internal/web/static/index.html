@@ -131,7 +131,7 @@
           </div>
           <div class="dh-right">
             <div class="legend"><span class="key rx"></span>Download<span class="key tx"></span>Upload</div>
-            <button type="button" class="icon-btn" id="detailClose" title="Close (Esc)" aria-label="Close details">
+            <button type="button" class="btn sm" id="uploadLimit" hidden>Upload limit</button><button type="button" class="icon-btn" id="detailClose" title="Close (Esc)" aria-label="Close details">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             </button>
           </div>
@@ -277,7 +277,7 @@
           <input id="toolTarget" placeholder="IP address or hostname, e.g. 8.8.8.8 or example.com" aria-label="IP address or hostname to test" spellcheck="false" enterkeyhint="go">
         </label>
         <button type="submit" class="btn primary sm" id="toolGo">Test</button>
-        <span class="tool-note" id="toolNote">Starts your last-used test. Switch between MTR, traceroute, ping and TCP below.</span>
+        <button type="button" class="btn sm" id="compareOpen">Compare locations</button><span class="tool-note" id="toolNote">Starts your last-used test. Switch between MTR, traceroute, ping and TCP below.</span>
       </form>
       <div class="mon-bar" id="toolRecent" hidden></div>
       <div class="scroll tool-body">
@@ -303,7 +303,7 @@
       <div class="card sys-tile" id="tileTcp"><span class="st-label"><i class="sw" style="background:var(--s4)"></i>TCP retransmits</span><span class="st-val">–</span><span class="st-sub">&nbsp;</span><canvas height="36"></canvas></div>
     </div>
     <div class="sys-row">
-      <div class="card sys-card" id="sysHints"></div>
+      <div class="card sys-card"><div id="sysHints"></div><details id="sysHintHistory"><summary>Alert history</summary><p>Last 50 alerts from this session</p><ul></ul></details></div>
       <div class="card sys-card">
         <div class="card-label sys-label"><span>Last 15 minutes</span>
           <span class="sys-legend"><span class="mix-leg"><span class="sw" style="background:var(--rx)"></span>CPU</span><span class="mix-leg"><span class="sw" style="background:var(--s3)"></span>Memory</span><span class="mix-leg"><span class="sw" style="background:var(--tx)"></span>Disk busy</span></span>
@@ -362,7 +362,34 @@
   <a href="#" data-link="https://db-ip.com">IP Geolocation by DB-IP</a>
 </footer>
 
-<dialog id="columnsDialog" aria-label="Application columns"><form method="dialog"><strong>Application columns</strong><div id="columnChoices"></div><button class="btn">Done</button></form></dialog>
+<dialog id="compareDialog" aria-labelledby="compareTitle" class="preview-dialog">
+  <form id="compareForm">
+    <h3 id="compareTitle">Compare pings with Globalping</h3>
+    <label>Public IP or hostname <input class="field" id="compareTarget" required maxlength="253"></label>
+    <label>Probe locations, separated by commas <input class="field" id="compareLocations" value="Johannesburg, London, Frankfurt" required maxlength="300"></label>
+    <p>Globalping receives the resolved IP and probe locations. Remote measurement inputs and results can be public. An anycast IP can reach different servers from each location.</p>
+    <button class="btn primary" id="compareRun">Run comparison</button>
+    <button class="btn" type="button" id="compareClose">Close</button>
+    <div id="compareResults" aria-live="polite"></div>
+  </form>
+</dialog>
+<dialog id="limitDialog" aria-labelledby="limitTitle" class="preview-dialog">
+  <form id="limitForm">
+    <h3 id="limitTitle">Application upload limit</h3>
+    <p id="limitApp"></p>
+    <label>Maximum upload (kbps) <input class="field" id="limitRate" type="number" min="10" max="1000000" required></label>
+    <p>Windows QoS applies this limit to outgoing traffic from the executable. It stays active until removed or Windows restarts. Start a new connection to test it.</p>
+    <button class="btn primary" id="limitApply" disabled>Apply limit</button>
+    <button class="btn" type="button" id="limitRemove" disabled>Remove limit</button>
+    <button class="btn" type="button" id="limitClose">Close</button>
+    <p id="limitState" role="status"></p>
+  </form>
+</dialog>
+<dialog id="columnsDialog" aria-label="Application columns"><form method="dialog"><strong>Application columns</strong>
+  <div id="columnChoices"></div>
+  <label class="density-field">Table density
+    <select class="field" id="tableDensity"><option value="compact">Compact (default)</option><option value="comfortable">Comfortable</option></select>
+  </label><button class="btn">Done</button></form></dialog>
 <dialog id="jumpDialog" aria-label="Search actions"><form method="dialog"><input class="field" type="search" id="jumpInput" aria-label="Search actions, apps or targets" placeholder="Search actions, apps or targets"><button class="btn">Close</button></form><div id="jumpResults"></div></dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form method="dialog" class="sheet">

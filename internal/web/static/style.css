@@ -1385,3 +1385,33 @@ button.process-section-label { background:transparent; color:inherit; font:inher
 #updateNotes details div { white-space:pre-wrap; padding-bottom:8px; }
 
 @media (max-width: 680px) { #tab-apps .toolbar { flex-wrap:wrap; gap:8px; } }
+/* Keep visible columns close together when the user chooses a compact table. */
+#t-apps.compact-columns { width: max-content; }
+#t-apps.compact-columns .appcell .nm { max-width: min(30ch, 32vw); }
+#t-apps.compact-columns .spark { display: block; }
+#columnChoices label { position: relative; display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 7px; cursor: pointer; }
+#columnChoices label:hover { background: var(--fill); }
+#columnChoices input { position: absolute; opacity: 0; width: 18px; height: 18px; margin: 0; }
+.column-check { display: grid; place-items: center; width: 18px; height: 18px; flex: none; border: 1px solid var(--text-3); border-radius: 4px; transition: background-color 130ms ease, border-color 130ms ease; }
+.column-check::after { content: ''; width: 5px; height: 9px; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 130ms ease; }
+#columnChoices input:checked + .column-check { background: var(--accent-btn); border-color: var(--accent-btn); }
+#columnChoices input:checked + .column-check::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+#columnChoices input:focus-visible + .column-check { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .column-check, .column-check::after { transition: none; }
+}
+@media (forced-colors: active) {
+  #columnChoices input { position: static; opacity: 1; }
+  .column-check { display: none; }
+}
+.preview-dialog { width: min(650px, 92vw); padding: 20px; }
+.preview-dialog label { display: grid; gap: 6px; margin-block: 12px; }
+.preview-dialog p { color: var(--text-2); }
+#compareResults { margin-top: 14px; overflow-x: auto; }
+#sysHintHistory { margin: 0 14px 14px; padding-top: 8px; border-top: 1px solid var(--hair); }
+#sysHintHistory summary { cursor: pointer; color: var(--text); }
+#sysHintHistory ul { max-height: 220px; overflow: auto; padding-inline-start: 18px; }
+#sysHintHistory p { margin-block: 4px; color: var(--text-2); }
+#sysHintHistory li { margin-block: 10px; }
+.density-field { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 12px 16px; }
+[data-table-density=comfortable] .scroll > table > :is(thead, tbody) > tr > :is(th, td) { padding-block: 11px; }

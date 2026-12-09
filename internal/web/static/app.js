@@ -1262,17 +1262,31 @@ $('#activeApps').onclick = e => {
   tables.apps.render(true);
 };
 $('#columnsBtn').onclick = () => $('#columnsDialog').showModal();
+const tableDensity = $('#tableDensity');
+tableDensity.value = saved.get('tableDensity', 'compact') === 'comfortable' ? 'comfortable' : 'compact';
+function applyTableDensity() {
+  document.documentElement.dataset.tableDensity = tableDensity.value;
+}
+tableDensity.onchange = () => {
+  saved.set('tableDensity', tableDensity.value);
+  applyTableDensity();
+};
+applyTableDensity();
 for (const col of tables.apps.cols.filter(c => !c.hidden && c.key !== 'name')) {
   col.omitted = saved.get('omit.' + col.key, false);
   const label = document.createElement('label');
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = !col.omitted;
-  label.append(box, ' ' + col.label);
+  const mark = document.createElement('span');
+  mark.className = 'column-check';
+  mark.setAttribute('aria-hidden','true');
+  label.append(box, mark, col.label);
   $('#columnChoices').append(label);
   if (col.omitted && tables.apps.sort.key === col.key) tables.apps.sort = {key:'name',dir:1};
   box.onchange = () => {
     col.omitted = !box.checked;
+    sizeApplicationColumns();
     saved.set('omit.' + col.key, col.omitted);
     if (col.omitted && tables.apps.sort.key === col.key) tables.apps.sort = {key:'name',dir:1};
     tables.apps.ents.clear();
@@ -1280,6 +1294,11 @@ for (const col of tables.apps.cols.filter(c => !c.hidden && c.key !== 'name')) {
     tables.apps.render(true);
   };
 }
+
+function sizeApplicationColumns() {
+  tables.apps.el.classList.toggle('compact-columns', tables.apps.cols.some(c => c.omitted));
+}
+sizeApplicationColumns();
 
 tables.flows = new Table('flows', [
   chevCol(),
@@ -3054,6 +3073,20 @@ function renderSysTiles(d) {
 }
 
 function renderSysHints(d) {
+  const events = (d.hintHistory || []).slice().reverse();
+  const history = $('#sysHintHistory');
+  const rows = events.map(h => {
+    const start = new Date(h.first * 1000).toLocaleTimeString();
+    const last = new Date(h.last * 1000).toLocaleTimeString();
+    const text = 'First seen '+start+' · '+(h.active ? 'Active' : 'Last seen '+last);
+    return '<li><strong>'+esc(h.title)+'</strong><p>'+esc(h.text)+'</p><small>'+esc(text)+'</small></li>';
+  }).join('');
+  history.querySelector('summary').textContent = 'Alert history · '+events.length;
+  const list = history.querySelector('ul');
+  if (list._rows !== rows) {
+    list.innerHTML = rows || '<li>No alerts recorded this session.</li>';
+    list._rows = rows;
+  }
   const hs = d.hints || [];
   const meta = [d.host, { windows: 'Windows', linux: 'Linux', darwin: 'macOS' }[d.os] || d.os, d.uptime ? 'up ' + fmtUptime(d.uptime) : ''].filter(Boolean).join(' · ');
   const body = hs.length
@@ -3201,6 +3234,7 @@ function selectApp(r) {
   sheet.setAttribute('aria-hidden', 'false');
   fillAppKpis(r);
   $('#dName').textContent = r.name;
+  $('#uploadLimit').hidden = state.status?.os !== 'windows' || !r.path;
   $('#dIcon').outerHTML = appIcon(r.key, r.name, 'lg', 'dIcon');
   $('#dSub').textContent = [r.path, r.pids && 'PID ' + r.pids].filter(Boolean).join('  ·  ');
   tables.flows.collapse();
@@ -3591,3 +3625,78 @@ setPeriod(state.period);
 // fonts have loaded (button widths change).
 if (document.fonts) document.fonts.ready.then(() => allSegs().forEach(placeThumb));
 setTimeout(() => allSegs().forEach(seg => { placeThumb(seg); seg.classList.add('ready'); }), 60);
+const compareDialog = $('#compareDialog');
+$('#compareOpen').onclick = () => {
+  $('#compareTarget').value = toolState.ip || $('#toolTarget').value.trim();
+  compareDialog.showModal();
+};
+$('#compareClose').onclick = () => compareDialog.close();
+$('#compareForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = $('#compareRun');
+  const out = $('#compareResults');
+  button.disabled = true;
+  out.textContent = 'Running local and remote pings…';
+  try {
+    const response = await post('/api/compare-pings', JSON.stringify({
+      target: $('#compareTarget').value,
+      locations: $('#compareLocations').value.split(',').map(x => x.trim()).filter(Boolean)
+    }), 'application/json');
+    const summary = document.createElement('p');
+    summary.textContent = 'Destination IP · ' + response.target;
+    const table = document.createElement('table');
+    table.className = 'mini';
+    table.innerHTML = '<thead><tr><th>Source</th><th>Avg RTT</th><th>Loss</th></tr></thead>';
+    const body = table.createTBody();
+    function row(name, avg, loss) {
+      const tr = body.insertRow();
+      tr.insertCell().textContent = name;
+      tr.insertCell().textContent = Number.isFinite(avg) ? fmtMs(avg) + ' ms' : '—';
+      tr.insertCell().textContent = Number.isFinite(loss) ? loss.toFixed(0) + '%' : '—';
+    }
+    const replies = response.local.filter(ms => ms >= 0);
+    row('This PC', replies.length ? replies.reduce((a,b) => a+b,0) / replies.length : null,
+      response.local.length ? 100 * (1-replies.length/response.local.length) : null);
+    for (const {probe, result} of response.remote || []) {
+      const source = [probe?.city, probe?.country, probe?.network].filter(Boolean).join(' · ');
+      row(source || 'Remote probe', result?.stats?.rcv ? result.stats.avg : null, result?.stats?.loss);
+    }
+    out.replaceChildren(summary, table);
+    if (body.rows.length === 1) out.append('No remote probe returned a result.');
+  } catch (err) {
+    out.textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+
+const limitDialog = $('#limitDialog');
+let limitURL = '';
+function showLimit(kbps) {
+  $('#limitState').textContent = kbps ? 'Active limit · '+kbps.toLocaleString()+' kbps' : 'No upload limit';
+  $('#limitRate').value = kbps || '';
+  $('#limitApply').disabled = false;
+  $('#limitRemove').disabled = !kbps;
+}
+$('#uploadLimit').onclick = async () => {
+  limitURL = '/api/traffic-limit?app='+encodeURIComponent(state.app);
+  $('#limitApp').textContent = state.appName;
+  $('#limitRate').value = '';
+  $('#limitState').textContent = 'Reading Windows QoS policy…';
+  $('#limitApply').disabled = $('#limitRemove').disabled = true;
+  limitDialog.showModal();
+  try { showLimit((await api(limitURL)).kbps); }
+  catch (err) { $('#limitState').textContent = err.message; }
+};
+$('#limitClose').onclick = () => limitDialog.close();
+async function saveLimit(kbps) {
+  $('#limitApply').disabled = $('#limitRemove').disabled = true;
+  $('#limitState').textContent = 'Updating Windows QoS policy…';
+  try { showLimit((await post(limitURL, JSON.stringify({kbps}), 'application/json')).kbps); }
+  catch (err) {
+    try { showLimit((await api(limitURL)).kbps); } catch { /* Reopen to retry. */ }
+    $('#limitState').textContent = err.message;
+  }
+}
+$('#limitForm').onsubmit = e => { e.preventDefault(); saveLimit(Number($('#limitRate').value)); };
+$('#limitRemove').onclick = () => saveLimit(0);

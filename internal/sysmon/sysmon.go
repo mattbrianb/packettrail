@@ -127,20 +127,29 @@ type Hint struct {
 	Text  string `json:"text"`
 }
 
+// HintEvent records one continuous episode during the current app session.
+type HintEvent struct {
+	Hint
+	First  int64 `json:"first"`
+	Last   int64 `json:"last"`
+	Active bool  `json:"active"`
+}
+
 // Snapshot is one sample.
 type Snapshot struct {
-	Time    int64    `json:"t"` // unix ms
-	Uptime  int64    `json:"uptime"`
-	CPU     CPU      `json:"cpu"`
-	Mem     Mem      `json:"mem"`
-	Disks   []Disk   `json:"disks"`
-	DiskIO  DiskIO   `json:"diskIO"`
-	Ifaces  []Iface  `json:"ifaces"`
-	TCP     TCP      `json:"tcp"`
-	Procs   []Proc   `json:"procs"`
-	Hints   []Hint   `json:"hints"`
-	Notes   []string `json:"notes"`
-	Elapsed float64  `json:"elapsed"` // seconds this sample covers
+	Time        int64       `json:"t"` // unix ms
+	Uptime      int64       `json:"uptime"`
+	CPU         CPU         `json:"cpu"`
+	Mem         Mem         `json:"mem"`
+	Disks       []Disk      `json:"disks"`
+	DiskIO      DiskIO      `json:"diskIO"`
+	Ifaces      []Iface     `json:"ifaces"`
+	TCP         TCP         `json:"tcp"`
+	Procs       []Proc      `json:"procs"`
+	HintHistory []HintEvent `json:"hintHistory,omitempty"`
+	Hints       []Hint      `json:"hints"`
+	Notes       []string    `json:"notes"`
+	Elapsed     float64     `json:"elapsed"` // seconds this sample covers
 }
 
 // Point is one history sample for the charts.
@@ -285,6 +294,30 @@ func (s *Sampler) add(snap *Snapshot, now time.Time) {
 		snap.TCP.RetransPct1 = 100 * re / out
 	}
 	snap.Hints = hints(snap, s.hist, now)
+	if s.last != nil {
+		snap.HintHistory = append([]HintEvent(nil), s.last.HintHistory...)
+	}
+	prev := make(map[[3]string]int)
+	for i := range snap.HintHistory {
+		event := &snap.HintHistory[i]
+		if event.Active {
+			prev[[3]string{event.Area, event.Title, event.Level}] = i
+			event.Active = false
+		}
+	}
+	for _, h := range snap.Hints {
+		key := [3]string{h.Area, h.Title, h.Level}
+		if i, ok := prev[key]; ok {
+			snap.HintHistory[i].Last = now.Unix()
+			snap.HintHistory[i].Active = true
+			delete(prev, key)
+		} else {
+			snap.HintHistory = append(snap.HintHistory, HintEvent{h, now.Unix(), now.Unix(), true})
+		}
+	}
+	if len(snap.HintHistory) > 50 {
+		snap.HintHistory = snap.HintHistory[len(snap.HintHistory)-50:]
+	}
 	s.last = snap
 }
 
