@@ -99,7 +99,7 @@
     <button type="button" role="tab" data-tab="asns">Networks</button>
     <button type="button" role="tab" data-tab="peering">Peering</button>
     <button type="button" role="tab" data-tab="monitors">Monitors</button>
-    <button type="button" role="tab" data-tab="tools">Toolkit</button>
+    <button type="button" role="tab" data-tab="tools">Tools</button>
     <button type="button" role="tab" data-tab="system">System</button>
   </div>
 </div>
@@ -272,13 +272,13 @@
   <section class="tab" id="tab-tools" hidden>
     <div class="card panel full">
       <div class="toolkit" aria-labelledby="toolkitTitle">
-        <h2 id="toolkitTitle">Toolkit</h2>
+        <h2 id="toolkitTitle">Tools</h2>
         <div class="toolkit-grid">
           <button type="button" data-kit="ping" aria-pressed="false"><strong>Ping</strong><span>Check latency and reachability</span></button>
           <button type="button" data-kit="mtr" aria-pressed="false"><strong>MTR</strong><span>Watch latency and loss per hop</span></button>
           <button type="button" data-kit="trace" aria-pressed="false"><strong>Traceroute</strong><span>See the path to a destination</span></button>
           <button type="button" data-kit="tcp" aria-pressed="false"><strong>TCP port</strong><span>Check whether a service accepts connections</span></button>
-          <button type="button" data-kit="globalping" aria-pressed="false"><strong>Globalping</strong><span>Compare your ping with remote probes</span></button>
+          <button type="button" data-kit="globalping" aria-pressed="false"><strong>Globalping</strong><span>Run ping, route, DNS and HTTPS tests from remote probes</span></button>
           <button type="button" data-kit="speed" aria-pressed="false"><strong>Speed test</strong><span>Measure download and upload speed</span></button>
           <button type="button" data-kit="limits" aria-pressed="false"><strong>App bandwidth limits</strong><span>Manage Windows upload limits</span></button>
         </div>
@@ -304,30 +304,56 @@
       </div>
       <div class="tool-workspace toolkit-external" id="toolGlobal" hidden>
         <form id="compareForm">
-          <h3>Compare locations</h3>
-          <label class="kit-field">Public IP or hostname <input class="field" id="compareTarget" required maxlength="253" placeholder="e.g. 9.9.9.9"></label>
-          <fieldset class="kit-locations">
+          <h3>Globalping</h3>
+          <fieldset class="kit-locations method-picker">
+            <legend>Test type</legend>
+            <div id="globalMethods" class="kit-pills">
+              <button type="button" class="btn" data-method="ping" aria-pressed="true">Ping</button>
+              <button type="button" class="btn" data-method="traceroute" aria-pressed="false">Traceroute</button>
+              <button type="button" class="btn" data-method="mtr" aria-pressed="false">MTR</button>
+              <button type="button" class="btn" data-method="dns" aria-pressed="false">DNS</button>
+              <button type="button" class="btn" data-method="http" aria-pressed="false">HTTPS</button>
+            </div>
+            <p class="row-note" id="globalMethodNote">Compare latency and packet loss with this PC.</p>
+          </fieldset>
+          <div class="global-target-fields">
+          <label class="kit-field"><span id="globalTargetLabel">Public IP or hostname</span> <input class="field" id="compareTarget" required maxlength="253" placeholder="e.g. 9.9.9.9"></label>
+          <label class="kit-field" id="globalRecordField" hidden>DNS record type
+            <select class="field" id="globalRecord"><option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option><option>NS</option><option>TXT</option><option>SOA</option><option>HTTPS</option></select>
+          </label>
+          <label class="kit-field" id="globalPathField" hidden>HTTPS request path <input class="field" id="globalPath" value="/" maxlength="200"></label>
+          </div>
+          <fieldset class="kit-locations probe-picker">
             <legend>Probe locations <small id="probeCount"></small></legend>
             <div id="probeChoices" class="kit-pills"></div>
             <div class="kit-add"><input class="field" id="compareLocation" maxlength="100" placeholder="City, country or network" aria-label="Custom probe location"><button type="button" class="btn" id="addProbe">Add location</button></div>
           </fieldset>
           <details class="kit-note"><summary>What gets shared?</summary><p>Globalping receives the resolved IP and selected probe locations. Remote measurement inputs and results can be public. Anycast addresses can reach different servers from different locations.</p></details>
-          <button class="btn primary" id="compareRun">Run comparison</button>
+          <button class="btn primary" id="compareRun">Run ping comparison</button>
           <div id="compareResults" aria-live="polite"></div>
         </form>
       </div>
       <div class="tool-workspace toolkit-external" id="toolSpeed" hidden>
         <h3>Internet speed test</h3>
-        <p class="row-note">Runs an estimated throughput test against Cloudflare using about 28 MB of data. Pause other large transfers for a cleaner reading.</p>
-        <button type="button" class="btn primary" id="speedRun">Run speed test</button>
-        <div id="speedResult" aria-live="polite"></div>
+        <div class="speed-server"><span class="row-note">Test server</span> <strong>Cloudflare</strong> <span>speed.cloudflare.com</span><span id="speedEdge" hidden></span></div>
+        <p class="row-note">About 28 MB per run. Measures this PC’s connection to Cloudflare.</p>
+        <div class="speed-card" aria-labelledby="speedPhase">
+          <div class="speed-line"><strong id="speedPhase" role="status">Ready to test</strong><span id="speedLive"></span></div>
+          <progress id="speedProgress" value="0" max="100" aria-label="Speed test progress"></progress>
+          <dl class="kit-metrics">
+            <div><dt>Download</dt><dd id="speedDown">—</dd></div>
+            <div><dt>Upload</dt><dd id="speedUp">—</dd></div>
+            <div><dt>HTTP response</dt><dd id="speedLatency">—</dd></div>
+          </dl>
+        </div>
+        <div class="kit-actions"><button type="button" class="btn primary" id="speedRun">Run speed test</button><button type="button" class="btn" id="speedCancel" hidden>Cancel</button></div>
       </div>
       <div class="tool-workspace toolkit-external" id="toolLimits" hidden>
         <h3>App bandwidth limits</h3>
-        <p class="row-note" id="limitSupport">Windows QoS enforces an upload cap. Download and combined traffic caps require a different traffic-shaping backend.</p>
-        <label class="kit-field">Application <select class="field" id="limitPick"></select></label>
-        <button type="button" class="btn primary" id="openLimit" disabled>Manage upload limit</button>
+        <p class="row-note">Right-click an application and choose <strong>Set upload limit</strong>. Windows clears these limits at restart.</p>
+        <div class="kit-actions"><button class="btn" id="limitsApplications">Go to Applications</button><button class="btn" id="limitsRefresh">Refresh</button><button class="btn" id="limitsReset" disabled>Reset all</button></div>
         <p id="limitListStatus" role="status"></p>
+        <ul id="activeLimits"></ul>
       </div>
     </div>
   </section>
@@ -403,6 +429,7 @@
   <a href="#" data-link="https://db-ip.com">IP Geolocation by DB-IP</a>
 </footer>
 
+<div id="appRowMenu" class="app-row-menu" hidden><button class="btn" id="appMenuLimit">Set upload limit</button><button class="btn" id="appMenuManage">Manage active limits</button></div>
 <dialog id="limitDialog" aria-labelledby="limitTitle" class="preview-dialog">
   <form id="limitForm">
     <h3 id="limitTitle">Application bandwidth</h3>

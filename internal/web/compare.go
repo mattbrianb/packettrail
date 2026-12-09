@@ -18,6 +18,7 @@ import (
 )
 
 var comparisonSlot = make(chan struct{}, 1)
+var publicDNSName = regexp.MustCompile("(?i)^[a-z0-9_][a-z0-9_.-]{0,251}\\.[a-z][a-z0-9-]*\\.?$")
 var measurementID = regexp.MustCompile("^[A-Za-z0-9_-]{1,80}$")
 
 func comparisonTarget(ctx context.Context, name string) netip.Addr {
@@ -63,6 +64,9 @@ func (s *Server) globalping(ctx context.Context, method, path string, body io.Re
 func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Target    string
+		Kind      string
+		Record    string
+		Path      string
 		Locations []string
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil || len(in.Locations) == 0 || len(in.Locations) > 3 {
@@ -85,17 +89,57 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 429, "A comparison is already running.")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 35*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 65*time.Second)
 	defer cancel()
-	addr := comparisonTarget(ctx, strings.TrimSpace(in.Target))
-	if !addr.IsValid() {
-		writeErr(w, 400, "Enter a resolvable public IP address or hostname.")
+	const packets = 4
+	target := strings.TrimSpace(in.Target)
+	addr := netip.Addr{}
+	kind := in.Kind
+	if kind == "" {
+		kind = "ping"
+	}
+	options := map[string]any{}
+	switch kind {
+	case "ping", "traceroute", "mtr":
+		addr = comparisonTarget(ctx, target)
+		if !addr.IsValid() {
+			writeErr(w, 400, "Enter a resolvable public IP address or hostname.")
+			return
+		}
+		target = addr.String()
+		if kind != "traceroute" {
+			options["packets"] = packets
+		}
+	case "dns":
+		if !publicDNSName.MatchString(target) || strings.HasSuffix(strings.ToLower(strings.TrimSuffix(target, ".")), ".local") {
+			writeErr(w, 400, "Enter a public domain name for the DNS query.")
+			return
+		}
+		switch in.Record {
+		case "A", "AAAA", "CNAME", "MX", "NS", "TXT", "SOA", "HTTPS":
+			options["query"] = map[string]string{"type": in.Record}
+		default:
+			writeErr(w, 400, "Choose a supported DNS record type.")
+			return
+		}
+	case "http":
+		if !publicDNSName.MatchString(target) || !comparisonTarget(ctx, target).IsValid() {
+			writeErr(w, 400, "Enter a public hostname for the HTTPS test.")
+			return
+		}
+		if !strings.HasPrefix(in.Path, "/") || len(in.Path) > 200 || strings.ContainsAny(in.Path, "?#\\\r\n\t ") {
+			writeErr(w, 400, "Enter a path starting with /, without a query string.")
+			return
+		}
+		options["protocol"] = "HTTPS"
+		options["request"] = map[string]string{"method": "HEAD", "path": in.Path}
+	default:
+		writeErr(w, 400, "Choose a supported Globalping test.")
 		return
 	}
-	const packets = 4
 	payload, _ := json.Marshal(map[string]any{
-		"type": "ping", "target": addr.String(), "locations": locations,
-		"limit": len(locations), "measurementOptions": map[string]int{"packets": packets},
+		"type": kind, "target": target, "locations": locations,
+		"limit": len(locations), "measurementOptions": options,
 	})
 	var created struct{ ID string }
 	if err := s.globalping(ctx, http.MethodPost, "", bytes.NewReader(payload), &created); err != nil {
@@ -107,14 +151,18 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	local := make(chan []float64, 1)
-	go func() {
-		probe := tools.PingProbe(tools.Echo, addr)
-		samples := make([]float64, 0, packets)
-		for i := 0; i < packets && ctx.Err() == nil; i++ {
-			samples = append(samples, probe(ctx).RTT)
-		}
-		local <- samples
-	}()
+	if kind == "ping" {
+		go func() {
+			probe := tools.PingProbe(tools.Echo, addr)
+			samples := make([]float64, 0, packets)
+			for i := 0; i < packets && ctx.Err() == nil; i++ {
+				samples = append(samples, probe(ctx).RTT)
+			}
+			local <- samples
+		}()
+	} else {
+		local <- nil
+	}
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
@@ -137,7 +185,7 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 		}
 		select {
 		case samples := <-local:
-			writeJSON(w, map[string]any{"target": addr.String(), "local": samples, "remote": result.Results})
+			writeJSON(w, map[string]any{"target": target, "kind": kind, "local": samples, "remote": result.Results})
 		case <-ctx.Done():
 			writeErr(w, 504, "The local comparison timed out.")
 		}

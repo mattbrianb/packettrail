@@ -3697,39 +3697,72 @@ $('#addProbe').onclick = () => {
 $('#compareLocation').onkeydown = e => {
   if (e.key === 'Enter') { e.preventDefault(); $('#addProbe').click(); }
 };
+const globalMethods = {
+  ping: ['Run ping comparison','Compare latency and packet loss with this PC.','Public IP or hostname'],
+  traceroute: ['Run traceroute','See the hops from each remote probe to the destination.','Public IP or hostname'],
+  mtr: ['Run MTR','See per-hop latency and loss from each remote probe.','Public IP or hostname'],
+  dns: ['Look up DNS','Compare answers from the probes’ DNS resolvers.','Domain name'],
+  http: ['Test HTTPS','Check response status and timing with an HTTPS HEAD request.','Public hostname']
+};
+let globalMethod = 'ping';
+for (const button of $$('#globalMethods [data-method]')) {
+  button.onclick = () => {
+    globalMethod = button.dataset.method;
+    for (const option of $$('#globalMethods button')) option.setAttribute('aria-pressed', option === button);
+    const [label,description,target] = globalMethods[globalMethod];
+    $('#compareRun').textContent = label;
+    if (!comparisonRunning) $('#compareResults').replaceChildren();
+    $('#globalMethodNote').textContent = description;
+    $('#globalTargetLabel').textContent = target;
+    $('#compareTarget').placeholder = globalMethod === 'dns' || globalMethod === 'http' ? 'e.g. example.com' : 'e.g. 9.9.9.9';
+    $('#globalRecordField').hidden = globalMethod !== 'dns';
+    $('#globalPathField').hidden = globalMethod !== 'http';
+  };
+}
 $('#compareForm').onsubmit = async e => {
   e.preventDefault();
   const out = $('#compareResults');
   if (comparisonRunning || !chosenProbes.size) return;
   comparisonRunning = true;
   renderProbeChoices();
-  out.textContent = 'Running local and remote pings…';
+  out.textContent = 'Waiting for Globalping probes…';
   try {
     const response = await post('/api/compare-pings', JSON.stringify({
       target: $('#compareTarget').value,
+      kind: globalMethod,
+      record: $('#globalRecord').value,
+      path: $('#globalPath').value || '/',
       locations: [...chosenProbes]
     }), 'application/json');
     const summary = document.createElement('p');
-    summary.textContent = 'Destination IP · ' + response.target;
-    const table = document.createElement('table');
-    table.className = 'mini';
-    table.innerHTML = '<thead><tr><th>Source</th><th>Avg RTT</th><th>Loss</th></tr></thead>';
-    const body = table.createTBody();
-    function row(name, avg, loss) {
-      const tr = body.insertRow();
-      tr.insertCell().textContent = name;
-      tr.insertCell().textContent = Number.isFinite(avg) ? fmtMs(avg) + ' ms' : '—';
-      tr.insertCell().textContent = Number.isFinite(loss) ? loss.toFixed(0) + '%' : '—';
+    summary.textContent = 'Target · ' + response.target;
+    out.replaceChildren(summary);
+    const results = response.remote || [];
+    if (!results.length) out.append('No remote probe returned a result.');
+    if (response.kind === 'ping') renderPingComparison(out,response);
+    for (const {probe,result} of results) {
+      const item = document.createElement('details');
+      item.className = 'probe-result';
+      const heading = document.createElement('summary');
+      const source = [probe?.city,probe?.country,probe?.network].filter(Boolean).join(' · ');
+      const timing = Number.isFinite(result?.timings?.total) ? Math.round(result.timings.total)+' ms' : '';
+      const summaryParts = [];
+      if (response.kind === 'dns') {
+        const answers = result?.answers?.length;
+        summaryParts.push(result?.statusCodeName, answers != null ? answers+' '+(answers === 1 ? 'answer' : 'answers') : '', timing);
+      } else if (response.kind === 'http') {
+        summaryParts.push(result?.statusCode ? 'HTTP '+result.statusCode : '', timing);
+      } else if (Array.isArray(result?.hops)) {
+        summaryParts.push(result.hops.length+' hops');
+      }
+      const details = summaryParts.filter(Boolean).join(' · ');
+      heading.textContent = (source || 'Remote probe')+' · '+(details || result?.status || 'No result');
+      const output = document.createElement('pre');
+      output.textContent = result?.rawOutput || 'This probe returned no output.';
+      item.open = response.kind !== 'ping' && results.length === 1;
+      item.append(heading,output);
+      out.append(item);
     }
-    const replies = response.local.filter(ms => ms >= 0);
-    row('This PC', replies.length ? replies.reduce((a,b) => a+b,0) / replies.length : null,
-      response.local.length ? 100 * (1-replies.length/response.local.length) : null);
-    for (const {probe, result} of response.remote || []) {
-      const source = [probe?.city, probe?.country, probe?.network].filter(Boolean).join(' · ');
-      row(source || 'Remote probe', result?.stats?.rcv ? result.stats.avg : null, result?.stats?.loss);
-    }
-    out.replaceChildren(summary, table);
-    if (body.rows.length === 1) out.append('No remote probe returned a result.');
   } catch (err) {
     out.textContent = err.message;
   } finally {
@@ -3737,6 +3770,27 @@ $('#compareForm').onsubmit = async e => {
     renderProbeChoices();
   }
 };
+
+function renderPingComparison(out,response) {
+  const table = document.createElement('table');
+  table.className = 'mini';
+  table.innerHTML = '<thead><tr><th>Source</th><th>Avg RTT</th><th>Loss</th></tr></thead>';
+  const body = table.createTBody();
+  function row(name, avg, loss) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = name;
+    tr.insertCell().textContent = Number.isFinite(avg) ? fmtMs(avg) + ' ms' : '—';
+    tr.insertCell().textContent = Number.isFinite(loss) ? loss.toFixed(0) + '%' : '—';
+  }
+  const replies = response.local.filter(ms => ms >= 0);
+  row('This PC', replies.length ? replies.reduce((a,b) => a+b,0) / replies.length : null,
+    response.local.length ? 100 * (1-replies.length/response.local.length) : null);
+  for (const {probe, result} of response.remote || []) {
+    const source = [probe?.city, probe?.country, probe?.network].filter(Boolean).join(' · ');
+    row(source || 'Remote probe', result?.stats?.rcv ? result.stats.avg : null, result?.stats?.loss);
+  }
+  out.append(table);
+}
 
 const limitDialog = $('#limitDialog');
 let limitURL = '';
@@ -3762,63 +3816,146 @@ async function openTrafficLimit(key, name) {
   }
 }
 $('#uploadLimit').onclick = () => openTrafficLimit(state.app,state.appName);
-const limitPick = $('#limitPick');
+const activeLimits = $('#activeLimits');
+const limitsReset = $('#limitsReset');
+let updatingLimits = false;
 async function loadLimitChoices() {
   const status = $('#limitListStatus');
-  const button = $('#openLimit');
-  button.disabled = true;
-  if (state.status?.os !== 'windows') {
-    status.textContent = 'The upload control is available in Windows.';
-    limitPick.replaceChildren();
-    return;
-  }
-  const selected = limitPick.value;
-  status.textContent = 'Loading applications…';
+  limitsReset.disabled = true;
+  activeLimits.replaceChildren();
+  status.textContent = 'Reading active policies…';
   try {
-    const apps = await api('/api/apps?period=all');
-    limitPick.replaceChildren();
-    for (const app of apps.filter(app => app.path?.toLowerCase().endsWith('.exe')).sort((a,b) => a.name.localeCompare(b.name))) {
-      const option = new Option(app.name, app.key);
-      option.title = app.path;
-      limitPick.add(option);
+    const limits = await api('/api/traffic-limits');
+    status.textContent = limits.length ? limits.length+' active upload '+(limits.length === 1 ? 'limit' : 'limits') : 'No active PacketTrail limits.';
+    limitsReset.disabled = !limits.length;
+    for (const limit of limits) {
+      const item = document.createElement('li');
+      const label = document.createElement('strong');
+      label.textContent = limit.path?.split(/[\\/]/).pop() || limit.id;
+      label.title = limit.path || '';
+      const rate = document.createElement('span');
+      rate.textContent = (limit.kbps || 0).toLocaleString()+' kbps upload';
+      const button = document.createElement('button');
+      button.className = 'btn';
+      button.textContent = 'Reset';
+      button.onclick = () => resetTrafficLimits({id:limit.id});
+      item.append(label,rate,button);
+      activeLimits.append(item);
     }
-    if ([...limitPick.options].some(x => x.value === selected)) limitPick.value = selected;
-    status.textContent = limitPick.length ? 'Administrator access is required to change limits.' : 'No executable paths captured yet. Generate traffic from an app and try again.';
-    button.disabled = !limitPick.length;
   } catch (err) { status.textContent = err.message; }
 }
-$('#openLimit').onclick = () => openTrafficLimit(limitPick.value,limitPick.selectedOptions[0].textContent);
-
-const speedRun = $('#speedRun');
-speedRun.onclick = async () => {
-  const result = $('#speedResult');
-  speedRun.disabled = true;
-  result.textContent = 'Measuring latency, download and upload…';
+async function resetTrafficLimits(payload) {
+  if (updatingLimits) return;
+  updatingLimits = true;
   try {
-    const metrics = await post('/api/speed-test');
-    result.replaceChildren();
-    const grid = document.createElement('dl');
-    grid.className = 'kit-metrics';
-    for (const [label,value,unit] of [['Download',metrics.downloadMbps,'Mbps'],['Upload',metrics.uploadMbps,'Mbps'],['HTTP response',metrics.httpMs,'ms']]) {
-      const item = document.createElement('div');
-      const name = document.createElement('dt');
-      const number = document.createElement('dd');
-      name.textContent = label;
-      number.textContent = value.toFixed(unit === 'Mbps' ? 2 : 0)+' '+unit;
-      item.append(name,number);
-      grid.append(item);
-    }
-    result.append(grid);
-  } catch (err) { result.textContent = err.message; }
-  finally { speedRun.disabled = false; }
+    await post('/api/traffic-limits/reset',JSON.stringify(payload),'application/json');
+    await loadLimitChoices();
+  } catch (err) { toast(err.message); }
+  finally { updatingLimits = false; }
+}
+$('#limitsRefresh').onclick = loadLimitChoices;
+$('#limitsApplications').onclick = () => setTab('apps');
+limitsReset.onclick = () => {
+  if (window.confirm('Reset all upload limits created by PacketTrail?')) resetTrafficLimits({all:true});
+};
+
+const rowMenu = $('#appRowMenu');
+let menuApp = null, menuAnchor = null;
+function dismissAppMenu(restoreFocus = false) {
+  rowMenu.hidden = true;
+  if (restoreFocus) menuAnchor?.focus({preventScroll:true});
+}
+function showAppMenu(e) {
+  const row = e.target.closest('tr[data-key]');
+  const app = row && tables.apps.rows.find(r => r.key === row.dataset.key);
+  if (!app || !app.path || state.status?.os !== 'windows') return;
+  e.preventDefault();
+  menuApp = app;
+  menuAnchor = row;
+  rowMenu.hidden = false;
+  const rect = row.getBoundingClientRect();
+  const x = e.clientX || rect.left+12, y = e.clientY || rect.bottom;
+  rowMenu.style.left = Math.max(8,Math.min(x,innerWidth-rowMenu.offsetWidth-8))+'px';
+  rowMenu.style.top = Math.max(8,Math.min(y,innerHeight-rowMenu.offsetHeight-8))+'px';
+  $('#appMenuLimit').focus();
+}
+tables.apps.el.addEventListener('contextmenu',showAppMenu);
+tables.apps.el.addEventListener('keydown',e => {
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) showAppMenu(e);
+});
+document.addEventListener('pointerdown',e => {
+  if (!rowMenu.hidden && !rowMenu.contains(e.target)) dismissAppMenu();
+});
+window.addEventListener('resize',() => dismissAppMenu());
+rowMenu.onkeydown = e => {
+  if (e.key === 'Escape') { e.stopPropagation(); dismissAppMenu(true); }
+};
+$('#appMenuLimit').onclick = () => { dismissAppMenu(); openTrafficLimit(menuApp.key,menuApp.name); };
+$('#appMenuManage').onclick = () => { dismissAppMenu(); setTab('tools'); showToolkit('limits'); };
+
+const speedRun = $('#speedRun'), speedCancel = $('#speedCancel');
+let speedAbort;
+speedCancel.onclick = () => speedAbort?.abort();
+speedRun.onclick = async () => {
+  const status = $('#speedPhase'), progress = $('#speedProgress');
+  const live = $('#speedLive'), edge = $('#speedEdge');
+  speedAbort = new AbortController();
+  speedRun.disabled = true;
+  speedCancel.hidden = false;
+  edge.hidden = true;
+  progress.value = 0;
+  live.textContent = '';
+  for (const sel of ['#speedDown','#speedUp','#speedLatency']) $(sel).textContent = '—';
+  const labels = {latency:'Measuring HTTP response',download:'Downloading test data',upload:'Uploading test data',done:'Test complete'};
+  function update(event) {
+    if (event.phase === 'error') throw Error(event.message);
+    const label = labels[event.phase] || 'Testing';
+    if (status.textContent !== label) status.textContent = label;
+    if (event.edge) { edge.textContent = 'Edge · '+event.edge; edge.hidden = false; }
+    if (Number.isFinite(event.httpMs)) $('#speedLatency').textContent = Math.round(event.httpMs)+' ms';
+    if (Number.isFinite(event.downloadMbps)) $('#speedDown').textContent = event.downloadMbps.toFixed(2)+' Mbps';
+    if (Number.isFinite(event.uploadMbps)) $('#speedUp').textContent = event.uploadMbps.toFixed(2)+' Mbps';
+    if (event.phase === 'upload' && !event.bytes) progress.value = 0;
+    if (event.total && event.bytes != null) {
+      progress.value = 100*event.bytes/event.total;
+      live.textContent = fmtBytes(event.bytes)+' / '+fmtBytes(event.total)+' · '+event.mbps.toFixed(1)+' Mbps';
+    } else live.textContent = '';
+    if (event.phase === 'done') progress.value = 100;
+    return event.phase === 'done';
+  }
+  try {
+    const response = await fetch('/api/speed-test',{method:'POST',headers:{'X-PacketTrail':'1'},signal:speedAbort.signal});
+    if (!response.ok) throw Error((await response.json()).error || 'Could not start the speed test.');
+    const reader=response.body.getReader();
+    const decoder=new TextDecoder();
+    let buffer='',completed=false;
+    try {
+      for (;;) {
+        const {value,done}=await reader.read();
+        if (done) break;
+        buffer+=decoder.decode(value,{stream:true});
+        const lines=buffer.split('\n');
+        buffer=lines.pop();
+        for (const line of lines) if (line) completed=update(JSON.parse(line)) || completed;
+      }
+    } finally { await reader.cancel().catch(() => {}); }
+    if (!completed) throw Error('The speed test ended before results were ready.');
+  } catch (err) { status.textContent = err.name === 'AbortError' ? 'Test cancelled' : err.message; }
+  finally { speedAbort=undefined; speedRun.disabled=false; speedCancel.hidden=true; }
 };
 $('#limitClose').onclick = () => limitDialog.close();
 async function saveLimit(kbps) {
   $('#limitApply').disabled = $('#limitRemove').disabled = true;
   $('#limitState').textContent = 'Updating Windows QoS policy…';
-  try { showLimit((await post(limitURL, JSON.stringify({kbps}), 'application/json')).kbps); }
+  const url = limitURL;
+  try {
+    const result = await post(url, JSON.stringify({kbps}), 'application/json');
+    if (url === limitURL && limitDialog.open) showLimit(result.kbps);
+    if (kitView === 'limits') loadLimitChoices();
+  }
   catch (err) {
-    try { showLimit((await api(limitURL)).kbps); } catch { /* Reopen to retry. */ }
+    if (url !== limitURL || !limitDialog.open) return;
+    try { showLimit((await api(url)).kbps); } catch { /* Reopen to retry. */ }
     $('#limitState').textContent = err.message;
   }
 }

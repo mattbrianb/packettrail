@@ -1451,3 +1451,50 @@ button.process-section-label { background:transparent; color:inherit; font:inher
 .kit-metrics dd { margin: 5px 0 0; font-size: 20px; font-weight: 650; }
 .limit-directions { display: flex; flex-wrap: wrap; gap: 16px; }
 .limit-directions dd { margin: 4px 0; }
+.method-picker .row-note { margin: 10px 0 0; }
+.probe-result { margin-top: 10px; border: 1px solid var(--hair); border-radius: 8px; padding: 11px 13px; }
+.probe-result summary { font-weight: 650; cursor: pointer; }
+.probe-result pre { overflow: auto; max-height: 280px; margin-bottom: 0; font: 12px/1.55 var(--mono); }
+.speed-server, .speed-line, .kit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.speed-server { font-size: 13px; }
+#speedEdge { color: var(--text-2); border: 1px solid var(--edge); border-radius: 6px; padding: 4px 8px; }
+.speed-card { width: min(100%, 640px); padding: 16px; border-radius: 9px; border: 1px solid var(--edge); }
+.speed-line { justify-content: space-between; }
+#speedLive { color: var(--text-2); font-variant-numeric: tabular-nums; }
+#speedProgress { width: 100%; height: 12px; display: block; margin: 12px 0 18px; accent-color: var(--accent); }
+.speed-card .kit-metrics { margin: 0; }
+.speed-card .kit-metrics div { flex: 1; }
+#activeLimits { list-style: none; width: min(100%, 680px); margin: 0; padding: 0; }
+#activeLimits li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 12px; padding: 10px; border-bottom: 1px solid var(--hair); }
+#activeLimits strong { overflow-wrap: anywhere; }
+.app-row-menu { position: fixed; z-index: 30; display: grid; gap: 3px; padding: 6px; min-width: 180px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); box-shadow: 0 8px 24px var(--sh-2); }
+.app-row-menu .btn { justify-content: start; padding: 8px 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .toolkit-grid button { transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease; }
+  .toolkit-grid button:active { transform: translateY(1px); }
+  .toolkit-external:not([hidden]) > :first-child { animation: tools-enter 160ms var(--ease-out); }
+  @keyframes tools-enter { from { transform: translateY(4px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+}
+@media (max-width: 700px) {
+  .viewbar { min-width: 0; overflow-x: auto; }
+  .toolkit-grid { grid-auto-flow: column; grid-auto-columns: min(172px, 44vw); grid-template-columns: none; overflow-x: auto; padding: 2px 2px 8px; }
+  .toolkit-external { padding: 12px; }
+  #activeLimits li { grid-template-columns: minmax(0,1fr) auto; }
+  #activeLimits li span { grid-row: 2; grid-column: 1; }
+  #activeLimits li button { grid-row: 1 / span 2; grid-column: 2; }
+}
+@media (max-width: 700px) {
+  .mon-chips { left: 0; right: 0; overflow-x: auto; padding: 0 5px 3px; }
+  .mon-chips .mon-chip { flex: none; }
+}
+@media (min-width: 900px) {
+  #compareForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: start; gap: 10px 18px; width: min(100%, 1020px); }
+  #compareForm > :not(.global-target-fields, .probe-picker) { grid-column: 1 / -1; }
+  #compareForm > .kit-locations, #compareForm > h3, #compareForm > .kit-note { margin: 0; }
+  #compareForm .global-target-fields > :first-child { margin-top: 4px; }
+  #compareRun { justify-self: start; }
+}
+@media (max-width: 700px) {
+  .hero-chart { padding-top: 42px; }
+  .mon-chips { top: 16px; }
+}

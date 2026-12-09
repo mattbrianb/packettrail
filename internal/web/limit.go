@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -17,10 +19,13 @@ import (
 )
 
 var limitMu sync.Mutex
+var limitID = regexp.MustCompile("^PacketTrailPreview-[0-9a-f]{26}$")
 
 func (s *Server) registerTrafficLimits(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/traffic-limit", s.trafficLimit)
 	mux.HandleFunc("POST /api/traffic-limit", s.trafficLimit)
+	mux.HandleFunc("GET /api/traffic-limits", s.manageLimits)
+	mux.HandleFunc("POST /api/traffic-limits/reset", s.manageLimits)
 }
 
 func (s *Server) trafficLimit(w http.ResponseWriter, r *http.Request) {
@@ -65,4 +70,44 @@ func (s *Server) trafficLimit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]uint64{"kbps": bits / 1000})
+}
+
+func (s *Server) manageLimits(w http.ResponseWriter, r *http.Request) {
+	if runtime.GOOS != "windows" || s.opts.HostName != "" || !platform.IsElevated() {
+		writeErr(w, 403, "Open live PacketTrail as administrator on Windows to manage limits.")
+		return
+	}
+	action := "list"
+	id := ""
+	if r.Method == http.MethodPost {
+		var input struct {
+			ID  string
+			All bool
+		}
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&input) != nil ||
+			(input.All && input.ID != "") || (!input.All && !limitID.MatchString(input.ID)) {
+			writeErr(w, 400, "Choose a PacketTrail limit to reset.")
+			return
+		}
+		action, id = "reset", input.ID
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	limitMu.Lock()
+	defer limitMu.Unlock()
+	result, err := previewLimits(ctx, action, id)
+	if err != nil {
+		writeErr(w, 502, "Could not manage the Windows QoS limits: "+err.Error())
+		return
+	}
+	if action == "reset" {
+		writeJSON(w, map[string]bool{"reset": true})
+		return
+	}
+	result = bytes.TrimPrefix(bytes.TrimSpace(result), []byte{0xef, 0xbb, 0xbf})
+	if !json.Valid(result) {
+		writeErr(w, 502, "Windows returned an unreadable limit list.")
+		return
+	}
+	writeJSON(w, json.RawMessage(result))
 }
