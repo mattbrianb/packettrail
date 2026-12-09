@@ -1108,7 +1108,7 @@ class Diag {
         : '<span class="muted">No reply</span>';
       const range = h.recv ? rangeBar(h.best, h.avg, h.worst, max) : '';
       return `<tr><td class="num dim">${h.ttl}</td><td class="hop">${host}</td><td class="trunc">${h.asn ? `<span class="mono-sm">AS${h.asn}</span> <span class="muted">${esc(h.asOrg)}</span>` : ''}</td>`
-        + `<td class="trunc">${where}</td><td class="num loss ${lossCls}">${h.sent ? h.loss.toFixed(1) + '%' : '–'}</td><td class="num dim">${h.sent}</td>`
+        + `<td class="trunc">${where}</td><td class="num loss ${lossCls}"><span>${h.sent ? h.loss.toFixed(1) + '%' : '–'}</span></td><td class="num dim">${h.sent}</td>`
         + `<td class="num">${fmtMs(h.recv ? h.last : -1)}</td><td class="num strong">${fmtMs(h.recv ? h.avg : -1)}</td><td class="num">${fmtMs(h.recv ? h.best : -1)}</td><td class="num">${fmtMs(h.recv ? h.worst : -1)}</td><td class="num dim">${fmtMs(h.recv ? h.stdev : -1)}</td><td class="rangecell">${range}</td></tr>`;
     }).join('');
     // Keep scroll owners alive across updates, including trackpad momentum.

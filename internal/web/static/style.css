@@ -53,6 +53,8 @@
   --s4: light-dark(#00a598, #41dfcf);
   --ok: light-dark(#00872f, #4aea7d);
   --warn: light-dark(#9a6c00, #ffdc2f);
+  --warn-mark: light-dark(#ffd83d, var(--warn));
+  --warn-outline: light-dark(#806000, transparent);
   --bad: light-dark(#d2161e, #ff5557);
   --demo: light-dark(#6a43c4, #b99cff);
 
@@ -177,7 +179,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-3) 18%, transparent); }
 .status[data-state="ok"] .status-dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--ok) var(--glow), transparent)); }
-.status[data-state="warn"] .status-dot { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--warn) var(--glow), transparent)); }
+.status[data-state="warn"] .status-dot { background: var(--warn-mark); outline: 1px solid var(--warn-outline); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--warn) var(--glow), transparent)); }
 .status[data-state="bad"] .status-dot { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--bad) var(--glow), transparent)); }
 .status[data-state="demo"] .status-dot { background: var(--demo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--demo) 22%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--demo) var(--glow), transparent)); }
 .status-text { padding-right: 4px; }
@@ -775,7 +777,7 @@ table.mini tr.shared td { font-weight: 600; }
 .pc-node rect { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
 .pc-node text { font-size: 12px; font-weight: 700; fill: var(--text); text-anchor: middle; }
 .hop-node circle, .tree-node circle { fill: var(--ok); stroke: var(--card); stroke-width: 2.5; }
-.hop-node.warn circle, .tree-node.warn circle { fill: var(--warn); }
+.hop-node.warn circle, .tree-node.warn circle { fill: var(--warn-mark); stroke: light-dark(var(--warn-outline), var(--card)); }
 .hop-node.bad circle, .tree-node.bad circle { fill: var(--bad); }
 .hop-node.none circle { fill: var(--card); stroke: var(--text-3); stroke-dasharray: 2 2; stroke-width: 1.5; }
 .hop-node.dest circle { stroke: var(--accent); stroke-width: 3; }
@@ -827,7 +829,7 @@ table.mini tr.shared td { font-weight: 600; }
 .hint strong { font-weight: 650; font-size: 13px; }
 .hint p { margin: 2px 0 0; color: var(--text-2); font-size: 12px; line-height: 1.45; }
 .hint-dot { flex: none; width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: var(--text-3); }
-.hint.warn .hint-dot { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
+.hint.warn .hint-dot { background: var(--warn-mark); outline: 1px solid var(--warn-outline); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
 .hint.bad .hint-dot { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
 .hint-ok { display: flex; align-items: center; gap: 12px; padding: 18px 4px 10px; color: var(--ok); }
 .hint-ok div { display: flex; flex-direction: column; }
@@ -943,7 +945,7 @@ select option { background-color: var(--card); color: var(--text); }
 .mon-target { color: var(--text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mon-dot, .mon-chip i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); }
 .mon-dot.ok, .mon-chip.ok i { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--ok) var(--glow), transparent)); }
-.mon-dot.warn, .mon-chip.warn i { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--warn) var(--glow), transparent)); }
+.mon-dot.warn, .mon-chip.warn i { background: var(--warn-mark); outline: 1px solid var(--warn-outline); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--warn) var(--glow), transparent)); }
 .mon-dot.bad, .mon-chip.bad i { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent), 0 0 10px 1px light-dark(transparent, color-mix(in srgb, var(--bad) var(--glow), transparent)); }
 .mon-stats { display: flex; gap: 16px; }
 .mon-stats .ms { display: flex; flex-direction: column; min-width: 58px; }
@@ -1014,7 +1016,13 @@ table.hops td.hop { white-space: nowrap; }
 .hop-host { font-weight: 550; }
 .hop-ip { margin-left: 8px; color: var(--text-2); font-family: var(--mono); font-size: 12px; }
 table.hops td.loss.ok { color: var(--text-2); }
-table.hops td.loss.warn { color: var(--warn); font-weight: 650; }
+table.hops td.loss.warn { color: light-dark(#493600, var(--warn)); font-weight: 650; }
+table.hops td.loss.warn > span {
+  padding: 2px 5px;
+  margin-inline-end: -5px;
+  border-radius: 4px;
+  background: light-dark(#ffe36b, transparent);
+}
 table.hops td.loss.bad { color: var(--bad); font-weight: 650; }
 td.rangecell { padding-top: 2px; padding-bottom: 2px; }
 svg.range { display: block; }
@@ -1330,7 +1338,7 @@ kbd {
 .map-lines path { fill:none; stroke:var(--text-2); stroke-width:1.5; vector-effect:non-scaling-stroke; }
 .map-lines .map-gap { stroke-dasharray:5 4; }
 .map-points circle { stroke:var(--card); stroke-width:2; vector-effect:non-scaling-stroke; cursor:pointer; }
-.map-points .ok { fill:var(--ok); } .map-points .warn { fill:var(--warn); } .map-points .bad { fill:var(--bad); }
+.map-points .ok { fill:var(--ok); } .map-points .warn { fill:var(--warn-mark); stroke:light-dark(var(--warn-outline), var(--card)); } .map-points .bad { fill:var(--bad); }
 .map-points .selected, .map-points circle:focus { stroke:var(--text); stroke-width:3; outline:none; }
 .map-detail { margin-top:12px; line-height:1.6; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .map-caption, .map-disclaimer { margin:8px 0 0; color:var(--text-2); font-size:12px; line-height:1.6; }
