@@ -228,11 +228,13 @@ function placeCallouts() {
   // edge. When that is too narrow (smaller screens), it sits under the window.
   const heads = stage.querySelectorAll('.w-head > span');
   const total = heads[1], ips = heads[4];
-  const visibleRight = innerWidth - stage.getBoundingClientRect().left - 10;
+  const stageLeft = stage.getBoundingClientRect().left;
+  const frameRight = stage.querySelector('.win').getBoundingClientRect().right - stageLeft;
+  const visibleRight = Math.min(frameRight, document.documentElement.clientWidth - stageLeft) - 10;
   const left = total.offsetLeft + total.offsetWidth + 7;
-  const width = visibleRight - left;
+  const width = Math.min(300, visibleRight - left);
   const anchorX = ips.offsetLeft + ips.offsetWidth - 26; // just left of the count, not on it
-  const fits = innerWidth > 640 && ips.offsetWidth > 0 && width >= 210 && anchorX < visibleRight;
+  const fits = innerWidth > 640 && ips.offsetWidth > 0 && width >= 210 && anchorX >= left && anchorX <= left + width;
   c2.classList.toggle('anchored', fits);
   if (fits) {
     c2.style.left = `${left}px`;
@@ -281,10 +283,10 @@ function play() {
 }
 function stop() { running = false; cancelAnimationFrame(raf); }
 
-let demoPlaying = false;
+let demoPlaying = true;
 let demoView = 'apps';
 const playButton = document.createElement('button');
-playButton.textContent = 'Play demo';
+playButton.textContent = 'Pause demo';
 playButton.className = 'demo-play';
 stage.querySelector('.win-bar').append(playButton);
 playButton.hidden = reduce.matches;
