@@ -32,7 +32,7 @@ import (
 	"packettrail/internal/web"
 )
 
-var version = "1.6.1"
+var version = "1.6.2"
 
 // Publisher and copyright, shown by --version and in the app's About section.
 // Keep in step with winres/winres.json (the Windows file details).
@@ -54,10 +54,12 @@ type config struct {
 	relaunched bool
 	demo       bool
 	noGeoDL    bool
+	iperf3Path string
 }
 
 func main() {
 	var c config
+	flag.StringVar(&c.iperf3Path, "iperf3", "", "absolute path to an installed iperf3 executable")
 	flag.IntVar(&c.port, "port", 47810, "dashboard port on 127.0.0.1 (falls back to a free port if taken)")
 	flag.StringVar(&c.dataDir, "data", "", "data folder for history and GeoIP files (default: stable per-user PacketTrail folder)")
 	flag.BoolVar(&c.noElevate, "no-elevate", false, "Windows: do not ask for administrator rights at start")
@@ -349,6 +351,7 @@ func run(c config) (string, error) {
 	updates := updater.New(version, updateDir)
 	go updates.Run(ctx)
 	opts := web.Options{
+		Iperf3Path: c.iperf3Path,
 		System:     sys,
 		Updater:    updates,
 		Version:    version,

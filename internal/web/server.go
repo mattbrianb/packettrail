@@ -32,6 +32,7 @@ var static embed.FS
 
 // Options configures the server.
 type Options struct {
+	Iperf3Path string
 	Version    string
 	Copyright  string // shown in Settings → About
 	HostName   string // replaces the computer's name in the UI (demo mode); empty = real name
@@ -217,6 +218,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/routes", s.handleRoutes)
 	s.registerMonitorRoutes(mux)
 	mux.HandleFunc("POST /api/compare-pings", s.comparePings)
+	mux.HandleFunc("GET /api/globalping/places", s.globalpingPlaces)
 	s.registerTrafficLimits(mux)
 	mux.HandleFunc("POST /api/speed-test", s.speedTest)
 	s.registerPeeringRoutes(mux)

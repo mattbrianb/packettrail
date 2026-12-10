@@ -496,7 +496,7 @@ func (s *winSource) procs(snap *Snapshot, secs float64) {
 			} else if pid == 4 {
 				name = "System"
 			}
-			p := Proc{DesktopApp: apps[pid], PID: pid, Name: name, Mem: le64(e, spiPrivateWS), Threads: int(le32(e, spiThreads)),
+			p := Proc{DesktopApp: apps[pid], PID: pid, Created: created, Name: name, Mem: le64(e, spiPrivateWS), Threads: int(le32(e, spiThreads)),
 				Handles: int(le32(e, spiHandles)), IO: -1}
 			if pr := s.prevProc[pid]; pr != nil && pr.start == created && secs > 0 {
 				p.CPU = math.Min(100, float64(cpu-pr.cpu)/(secs*1e7*ncpu)*100)

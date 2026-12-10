@@ -30,20 +30,6 @@
     <button type="button" class="status-action" id="elevateBtn" hidden>Restart as administrator</button>
   </div>
   <div class="spacer"></div>
-  <div class="seg" id="periodSeg" role="radiogroup" aria-label="Time period">
-    <span class="seg-thumb" aria-hidden="true"></span>
-    <button type="button" role="radio" data-value="session" title="This session, live">Live</button>
-    <button type="button" role="radio" data-value="1h" title="Last hour">1H</button>
-    <button type="button" role="radio" data-value="24h" title="Last 24 hours">24H</button>
-    <button type="button" role="radio" data-value="7d" title="Last 7 days">7D</button>
-    <button type="button" role="radio" data-value="30d" title="Last 30 days">30D</button>
-    <button type="button" role="radio" data-value="all" title="All history">All</button>
-  </div>
-  <div class="seg" id="unitSeg" role="radiogroup" aria-label="Rate units">
-    <span class="seg-thumb" aria-hidden="true"></span>
-    <button type="button" role="radio" data-value="bits" title="Bits per second">bps</button>
-    <button type="button" role="radio" data-value="bytes" title="Bytes per second">B/s</button>
-  </div>
   <div class="seg icons" id="themeSeg" role="radiogroup" aria-label="Appearance">
     <span class="seg-thumb" aria-hidden="true"></span>
     <button type="button" role="radio" data-value="system" title="Match system appearance" aria-label="Match system appearance">
@@ -59,7 +45,7 @@
   <button type="button" class="icon-btn" id="helpBtn" title="Help (F1)" aria-label="Help">
     <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7.7 7.9a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.1.9-1.1 1.6v.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.3" r="0.95" fill="currentColor"/></svg>
   </button>
-  <button class="btn sm" id="jumpBtn" title="Search actions (Ctrl or Cmd + K)">Search</button><button type="button" class="icon-btn" id="settingsBtn" title="Status and settings" aria-label="Status and settings">
+  <button class="btn sm" id="jumpBtn" title="Search actions (Ctrl or Cmd + K)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Search</span><kbd id="jumpShortcut">Ctrl K</kbd></button><button type="button" class="icon-btn" id="settingsBtn" title="Status and settings" aria-label="Status and settings">
     <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 12.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z M16.1 11.3a6.3 6.3 0 0 0 0-2.6l1.6-1.3-1.6-2.8-1.9.8a6.2 6.2 0 0 0-2.3-1.3L11.6 2H8.4l-.3 2.1a6.2 6.2 0 0 0-2.3 1.3l-1.9-.8-1.6 2.8 1.6 1.3a6.3 6.3 0 0 0 0 2.6l-1.6 1.3 1.6 2.8 1.9-.8a6.2 6.2 0 0 0 2.3 1.3l.3 2.1h3.2l.3-2.1a6.2 6.2 0 0 0 2.3-1.3l1.9.8 1.6-2.8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
   </button>
 </header>
@@ -71,6 +57,21 @@
 </div>
 
 <section class="hero card" aria-label="Machine-wide traffic">
+  <div class="traffic-head"><div><h2>Traffic</h2><span id="chartTitle" class="chart-title">Live · last 5 minutes</span></div><div class="traffic-controls">  <div class="seg" id="periodSeg" role="radiogroup" aria-label="Time period">
+    <span class="seg-thumb" aria-hidden="true"></span>
+    <button type="button" role="radio" data-value="session" title="This session, live">Live</button>
+    <button type="button" role="radio" data-value="1h" title="Last hour">1H</button>
+    <button type="button" role="radio" data-value="24h" title="Last 24 hours">24H</button>
+    <button type="button" role="radio" data-value="7d" title="Last 7 days">7D</button>
+    <button type="button" role="radio" data-value="30d" title="Last 30 days">30D</button>
+    <button type="button" role="radio" data-value="all" title="All history">All</button>
+  </div>
+  <div class="seg" id="unitSeg" role="radiogroup" aria-label="Rate units">
+    <span class="seg-thumb" aria-hidden="true"></span>
+    <button type="button" role="radio" data-value="bits" title="Bits per second">bps</button>
+    <button type="button" role="radio" data-value="bytes" title="Bytes per second">B/s</button>
+  </div>
+<button type="button" class="btn sm" id="toggleTraffic" aria-expanded="true" aria-controls="trafficGraph">Hide chart</button></div></div>
     <div class="metrics">
       <div class="metric rx">
         <span class="m-label"><i class="dot" aria-hidden="true"></i>Download</span>
@@ -83,12 +84,11 @@
         <span class="m-sub" id="totOut">&nbsp;</span>
       </div>
     </div>
-  <div class="chart-wrap hero-chart">
-    <div class="mon-chips" id="monChips" aria-label="Monitors"></div>
-    <h2 class="chart-title" id="chartTitle">Live · last 5 minutes</h2>
+  <div class="chart-wrap hero-chart" id="trafficGraph">
     <canvas tabindex="0" aria-label="Traffic history. Click or use arrow keys to pin a sample. Escape clears it." title="Click to pin a sample" id="mainChart" height="112"></canvas>
     <button id="clearPin" class="btn sm" hidden>Clear pin</button><div class="chart-tip" id="mainTip"></div>
   </div>
+  <div class="mon-chips" id="monChips" aria-label="Monitors"></div>
 </section>
 
 <div class="viewbar">
@@ -131,7 +131,7 @@
           </div>
           <div class="dh-right">
             <div class="legend"><span class="key rx"></span>Download<span class="key tx"></span>Upload</div>
-            <button type="button" class="btn sm" id="uploadLimit" hidden>Upload limit</button><button type="button" class="icon-btn" id="detailClose" title="Close (Esc)" aria-label="Close details">
+            <button type="button" class="icon-btn" id="detailClose" title="Close (Esc)" aria-label="Close details">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             </button>
           </div>
@@ -141,6 +141,7 @@
           <canvas id="appChart" height="110"></canvas>
           <div class="chart-tip" id="appTip"></div>
         </div>
+        <section class="detail-rules" id="detailRules" hidden><div><strong>Bandwidth rules</strong><div id="detailRuleStatus" class="row-note"></div></div><button type="button" class="btn sm" id="uploadLimit">Edit upload limit</button><button type="button" class="btn sm" id="detailManageRules">All rules</button></section>
         <div class="toolbar">
           <label class="search">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -270,36 +271,40 @@
   </section>
 
   <section class="tab" id="tab-tools" hidden>
-    <div class="card panel full">
+    <div class="card panel full tools-shell">
       <div class="toolkit" aria-labelledby="toolkitTitle">
         <h2 id="toolkitTitle">Tools</h2>
         <div class="toolkit-grid">
           <button type="button" data-kit="ping" aria-pressed="false"><strong>Ping</strong><span>Check latency and reachability</span></button>
           <button type="button" data-kit="mtr" aria-pressed="false"><strong>MTR</strong><span>Watch latency and loss per hop</span></button>
           <button type="button" data-kit="trace" aria-pressed="false"><strong>Traceroute</strong><span>See the path to a destination</span></button>
-          <button type="button" data-kit="tcp" aria-pressed="false"><strong>TCP port</strong><span>Check whether a service accepts connections</span></button>
+          <button type="button" data-kit="tcp" aria-pressed="false"><strong>TCP ping</strong><span>Check a port and measure TCP latency</span></button>
           <button type="button" data-kit="globalping" aria-pressed="false"><strong>Globalping</strong><span>Run ping, route, DNS and HTTPS tests from remote probes</span></button>
           <button type="button" data-kit="speed" aria-pressed="false"><strong>Speed test</strong><span>Measure download and upload speed</span></button>
           <button type="button" data-kit="limits" aria-pressed="false"><strong>App bandwidth limits</strong><span>Manage Windows upload limits</span></button>
         </div>
       </div>
-      <div class="tool-workspace" id="toolLocal">
+      <div class="tool-workspace tools-placeholder" id="toolPlaceholder"><p>Choose a tool to get started.</p></div>
+      <div class="tool-workspace" id="toolLocal" hidden>
       <form class="toolbar tool-bar" id="toolForm" autocomplete="off">
         <label class="search tool-target-field">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <input id="toolTarget" placeholder="IP address or hostname, e.g. 8.8.8.8 or example.com" aria-label="IP address or hostname to test" spellcheck="false" enterkeyhint="go">
         </label>
-        <button type="submit" class="btn primary sm" id="toolGo">Test</button>
-        <span class="tool-note" id="toolNote">Starts your last-used test. Switch between MTR, traceroute, ping and TCP below.</span>
+        <label class="tool-run-field" id="toolPortField" hidden>Port <input class="field" id="toolPort" type="number" min="1" max="65535" value="443" disabled required></label>
+        <label class="tool-run-field" id="toolSamplesField" hidden><span id="toolSamplesLabel">Pings</span><select class="field" id="toolSamples"><option>1</option><option selected>4</option><option>10</option><option>20</option><option>30</option></select></label>
+        <button type="submit" class="btn primary sm" id="toolGo">Run test</button>
+        <span class="tool-note" id="toolNote"></span>
       </form>
       <div class="mon-bar" id="toolRecent" hidden></div>
       <div class="scroll tool-body">
         <div class="empty" id="toolEmpty">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12h4l3-7 4 14 3-7h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><strong>Test any IP address or hostname</strong><span>Run MTR, traceroute, ping or a TCP port check to any destination, not only ones this PC has talked to. You also get its location, network, reverse DNS and any traffic this PC has had with it.</span></div>
+          <div><strong>Test any IP address or hostname</strong><span>Run MTR, traceroute, ping or a TCP ping to any destination, not only ones this PC has talked to. You also get its location, network, reverse DNS and any traffic this PC has had with it.</span></div>
         </div>
         <div class="tool-resolved" id="toolResolved" hidden></div>
         <div class="xpanel tool-panel" id="toolPanel" hidden></div>
+        <div id="toolBatch" hidden></div>
       </div>
       </div>
       <div class="tool-workspace toolkit-external" id="toolGlobal" hidden>
@@ -322,31 +327,59 @@
             <select class="field" id="globalRecord"><option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option><option>NS</option><option>TXT</option><option>SOA</option><option>HTTPS</option></select>
           </label>
           <label class="kit-field" id="globalPathField" hidden>HTTPS request path <input class="field" id="globalPath" value="/" maxlength="200"></label>
+          <details class="kit-note"><summary>What gets shared?</summary><p>Globalping receives the resolved IP and selected probe locations. Remote measurement inputs and results can be public. Anycast addresses can reach different servers from different locations.</p></details>
+          <div class="kit-actions compare-actions"><button class="btn primary" id="compareRun">Run ping comparison</button><strong id="probeActionStatus" role="status"></strong></div>
           </div>
           <fieldset class="kit-locations probe-picker">
             <legend>Probe locations <small id="probeCount"></small></legend>
-            <div id="probeChoices" class="kit-pills"></div>
-            <div class="kit-add"><input class="field" id="compareLocation" maxlength="100" placeholder="City, country or network" aria-label="Custom probe location"><button type="button" class="btn" id="addProbe">Add location</button></div>
+            <label class="probe-total">Remote probes <select class="field" id="probeTotal"></select></label>
+            <ul id="selectedProbes" class="selected-probes" aria-label="Selected locations"></ul>
+            <label class="kit-field">Find a city or country <input class="field" id="compareLocation" type="search" maxlength="100" placeholder="e.g. Durban or Germany" autocomplete="off"></label>
+            <p id="probeDirectoryStatus" class="row-note" role="status"></p>
+            <div id="probeChoices" class="probe-choices" aria-label="Available locations"></div>
           </fieldset>
-          <details class="kit-note"><summary>What gets shared?</summary><p>Globalping receives the resolved IP and selected probe locations. Remote measurement inputs and results can be public. Anycast addresses can reach different servers from different locations.</p></details>
-          <button class="btn primary" id="compareRun">Run ping comparison</button>
           <div id="compareResults" aria-live="polite"></div>
         </form>
       </div>
       <div class="tool-workspace toolkit-external" id="toolSpeed" hidden>
         <h3>Internet speed test</h3>
-        <div class="speed-server"><span class="row-note">Test server</span> <strong>Cloudflare</strong> <span>speed.cloudflare.com</span><span id="speedEdge" hidden></span></div>
-        <p class="row-note">About 28 MB per run. Measures this PC’s connection to Cloudflare.</p>
+        <div class="speed-server">
+          <label class="tool-run-field">Test server <select class="field" id="speedServer">
+            <option value="cloudflare">Cloudflare (automatic)</option>
+            <option value="custom">Custom iperf3 server</option>
+          </select></label>
+          <span id="speedServerAddress">speed.cloudflare.com</span><span id="speedEdge" hidden></span>
+        </div>
+        <div class="speed-server" id="speedCustom" hidden>
+          <label class="tool-run-field">Hostname or IP <input class="field" id="speedHost" maxlength="253" placeholder="iperf.example.com" required></label>
+          <label class="tool-run-field">Port <input class="field" id="speedPort" type="number" value="5201" min="1" max="65535" required></label>
+        </div>
+        <label class="tool-run-field" id="speedModeField">Test mode <select class="field" id="speedMode">
+          <option value="sustained">Sustained (10 s each way)</option>
+          <optgroup label="Fixed transfer sizes">
+            <option value="7" data-breakdown="5 MB download + 2 MB upload">7 MB</option>
+            <option value="28" data-breakdown="20 MB download + 8 MB upload">28 MB</option>
+            <option value="70" data-breakdown="50 MB download + 20 MB upload">70 MB</option>
+            <option value="140" data-breakdown="100 MB download + 40 MB upload">140 MB</option>
+            <option value="280" data-breakdown="200 MB download + 80 MB upload">280 MB</option>
+          </optgroup>
+        </select></label>
+        <p class="row-note" id="speedModeNote">Up to 10 seconds and 250 MB per direction.</p>
         <div class="speed-card" aria-labelledby="speedPhase">
-          <div class="speed-line"><strong id="speedPhase" role="status">Ready to test</strong><span id="speedLive"></span></div>
-          <progress id="speedProgress" value="0" max="100" aria-label="Speed test progress"></progress>
+          <ol class="speed-stages" aria-label="Speed test phases"><li data-speed-stage="latency">Connecting</li><li data-speed-stage="download">Download</li><li data-speed-stage="upload">Upload</li><li data-speed-stage="done">Results</li></ol><div class="speed-line"><strong id="speedPhase" role="status">Ready to test</strong><span id="speedLive"></span></div><div class="speed-instrument" aria-hidden="true"><svg viewBox="0 0 220 130"><path class="speed-arc-base" pathLength="100" d="M 18 112 A 92 92 0 0 1 202 112"/><path id="speedArc" pathLength="100" d="M 18 112 A 92 92 0 0 1 202 112"/></svg><div><strong id="speedReading">0</strong><span>Mbps</span></div></div>
+          <div id="speedTrace" hidden aria-label="Download and upload throughput on a shared Mbps scale">
+            <div class="speed-axis" aria-hidden="true"><span id="speedAxisMax"></span><span id="speedAxisMid"></span><span>0</span></div>
+            <div class="speed-plot"><strong>Download</strong><svg viewBox="0 0 500 100" preserveAspectRatio="none" role="img" aria-label="Download throughput by transfer progress"><polyline class="speed-rx" fill="none" vector-effect="non-scaling-stroke"/></svg></div>
+            <div class="speed-plot"><strong>Upload</strong><svg viewBox="0 0 500 100" preserveAspectRatio="none" role="img" aria-label="Upload throughput by transfer progress"><polyline class="speed-tx" fill="none" vector-effect="non-scaling-stroke"/></svg></div>
+          </div><progress id="speedProgress" value="0" max="100" aria-label="Speed test progress"></progress>
           <dl class="kit-metrics">
-            <div><dt>Download</dt><dd id="speedDown">—</dd></div>
-            <div><dt>Upload</dt><dd id="speedUp">—</dd></div>
-            <div><dt>HTTP response</dt><dd id="speedLatency">—</dd></div>
+            <div><dt>Download</dt><dd id="speedDown">—</dd><small id="speedDownTime"></small></div>
+            <div><dt>Upload</dt><dd id="speedUp">—</dd><small id="speedUpTime"></small></div>
+            <div id="speedLatencyMetric"><dt>HTTP response</dt><dd id="speedLatency">—</dd></div>
           </dl>
         </div>
         <div class="kit-actions"><button type="button" class="btn primary" id="speedRun">Run speed test</button><button type="button" class="btn" id="speedCancel" hidden>Cancel</button></div>
+        <div id="speedHistory" hidden></div>
       </div>
       <div class="tool-workspace toolkit-external" id="toolLimits" hidden>
         <h3>App bandwidth limits</h3>
@@ -355,6 +388,10 @@
         <p id="limitListStatus" role="status"></p>
         <ul id="activeLimits"></ul>
       </div>
+      <aside id="toolGuide" class="tool-guide" aria-labelledby="toolGuideTitle" hidden>
+        <h3 id="toolGuideTitle">How to use it</h3>
+        <ol id="toolGuideSteps"></ol>
+      </aside>
     </div>
   </section>
 
@@ -430,11 +467,30 @@
 </footer>
 
 <div id="appRowMenu" class="app-row-menu" hidden><button class="btn" id="appMenuLimit">Set upload limit</button><button class="btn" id="appMenuManage">Manage active limits</button></div>
+<div id="processRowMenu" class="app-row-menu" hidden><button type="button" class="btn" id="endProcessMenu">End process</button></div>
+<dialog id="endProcessDialog" class="preview-dialog" aria-labelledby="endProcessTitle">
+  <form method="dialog">
+    <h3 id="endProcessTitle">End process?</h3>
+    <p id="endProcessIdentity"></p>
+    <p>Unsaved work in this process may be lost.</p>
+    <div class="kit-actions"><button class="btn" value="cancel" autofocus>Cancel</button><button class="btn primary" value="end">End process</button></div>
+  </form>
+</dialog>
+<dialog id="resetLimitsDialog" class="preview-dialog" aria-labelledby="resetLimitsTitle">
+  <form method="dialog">
+    <h3 id="resetLimitsTitle">Reset all upload limits?</h3>
+    <p id="resetLimitsCount"></p>
+    <div class="kit-actions"><button class="btn" value="cancel" autofocus>Cancel</button><button class="btn primary" value="reset">Reset all limits</button></div>
+  </form>
+</dialog>
 <dialog id="limitDialog" aria-labelledby="limitTitle" class="preview-dialog">
   <form id="limitForm">
     <h3 id="limitTitle">Application bandwidth</h3>
     <p id="limitApp"></p><dl class="limit-directions"><div><dt>Download</dt><dd>Unavailable in this preview</dd></div><div><dt>Combined</dt><dd>Unavailable in this preview</dd></div></dl>
-    <label>Maximum upload (kbps) <input class="field" id="limitRate" type="number" min="10" max="1000000" required></label>
+    <div class="limit-rate-fields">
+      <label>Maximum upload <input class="field" id="limitRate" type="number" step="any" required></label>
+      <label>Unit <select class="field" id="limitUnit"><option value="Kbps">Kbps</option><option value="Mbps" selected>Mbps</option><option value="MBps">MBps</option></select></label>
+    </div>
     <p>Windows QoS applies this limit to outgoing traffic from the executable. It stays active until removed or Windows restarts. Start a new connection to test it.</p>
     <button class="btn primary" id="limitApply" disabled>Apply limit</button>
     <button class="btn" type="button" id="limitRemove" disabled>Remove limit</button>
@@ -442,11 +498,9 @@
     <p id="limitState" role="status"></p>
   </form>
 </dialog>
-<dialog id="columnsDialog" aria-label="Application columns"><form method="dialog"><strong>Application columns</strong>
-  <div id="columnChoices"></div>
-  <label class="density-field">Table density
-    <select class="field" id="tableDensity"><option value="compact">Compact (default)</option><option value="comfortable">Comfortable</option></select>
-  </label><button class="btn">Done</button></form></dialog>
+<dialog id="columnsDialog" aria-label="Application columns"><form method="dialog"><strong id="columnsTitle">Columns</strong>
+  <div id="columnChoices"></div><button class="btn sm" id="resetColumns" type="button">Reset to default</button>
+<button class="btn">Done</button></form></dialog>
 <dialog id="jumpDialog" aria-label="Search actions"><form method="dialog"><input class="field" type="search" id="jumpInput" aria-label="Search actions, apps or targets" placeholder="Search actions, apps or targets"><button class="btn">Close</button></form><div id="jumpResults"></div></dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form method="dialog" class="sheet">
@@ -456,7 +510,7 @@
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </div>
-    <div class="group-label">App updates</div>
+    <div class="group-label">Updates</div>
     <div class="group">
       <div class="row update-top">
         <div class="row-main">
@@ -476,7 +530,7 @@
         <p class="row-note" id="updateProgress" role="status"></p>
       </div>
     </div>
-    <div class="group-label">Capture</div>
+    <div class="group-label">Capture &amp; data</div>
     <dl class="group" id="statusList"></dl>
     <div class="group-label">Storage</div>
     <dl class="group" id="storageList"></dl>
@@ -572,7 +626,7 @@
           <dt>Networks</dt><dd>Traffic per network operator (ASN). Click one to see, on the right, which of its prefixes and IPs carry your traffic.</dd>
           <dt>Peering</dt><dd>Your busiest networks matched against PeeringDB: their peering policy and the internet exchanges you share. <i>Route map</i> traces the path to your top 8 networks and shows where each one leaves your network.</dd>
           <dt>Monitors</dt><dd>Continuous ping or TCP checks to hosts you choose, such as your gateway or DNS servers, with loss and latency history. They keep running while you use other tabs. <i>Pause all</i> stops them without losing history.</dd>
-          <dt>Tools</dt><dd>MTR, traceroute, ping or a TCP port check to any IP address or hostname, including ones this PC hasn't talked to.</dd>
+          <dt>Tools</dt><dd>MTR, traceroute, ping or a TCP ping to any IP address or hostname, including ones this PC hasn't talked to.</dd>
           <dt>System</dt><dd>CPU, memory, disks, network adapters, the TCP/IP stack and processes, with a list of things worth checking. Use it to rule the PC in or out when the network seems slow.</dd>
         </dl>
       </section>
@@ -596,7 +650,7 @@
         <ul>
           <li><b>MTR</b> probes every hop each second and builds loss and latency statistics per hop. Loss at a middle hop that doesn't continue to the later hops usually just means that router answers probes slowly; it is not real loss.</li>
           <li><b>Traceroute</b> maps the path once.</li>
-          <li><b>Ping</b> shows loss, latency and jitter. <b>TCP port</b> times the connection handshake instead, for hosts that block ping.</li>
+          <li><b>Ping</b> shows loss, latency and jitter. <b>TCP ping</b> checks whether the selected port accepts a connection, then measures TCP handshake latency.</li>
           <li>The <b>path diagram</b> above MTR and traceroute results groups hops by network: your LAN, your ISP, internet exchanges and the destination. Private addresses are your LAN only until the path leaves it; later ones are a provider's routers, shown inside the network around them or as <i>Private IPs</i>.</li>
           <li><i>Copy results</i> gives an mtr-style text report for tickets and chats. <i>Monitor</i> keeps testing the address in the background.</li>
           <li>Up to four tests can run at once, and each stops after 15 minutes.</li>

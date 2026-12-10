@@ -52,6 +52,14 @@ func (s *Server) handleTool(w http.ResponseWriter, r *http.Request) {
 	}
 	kind := q.Get("kind")
 	port, _ := strconv.Atoi(q.Get("port"))
+	count := 0
+	if raw := q.Get("count"); raw != "" {
+		count, err = strconv.Atoi(raw)
+		if err != nil || count < 1 || count > 30 {
+			writeErr(w, 400, "count must be between 1 and 30")
+			return
+		}
+	}
 	switch kind {
 	case "mtr", "trace", "ping":
 	case "tcp":
@@ -101,7 +109,7 @@ func (s *Server) handleTool(w http.ResponseWriter, r *http.Request) {
 	}
 	switch kind {
 	case "mtr", "trace":
-		rounds, interval := 0, time.Second
+		rounds, interval := count, time.Second
 		if kind == "trace" {
 			rounds, interval = 3, 0
 		}
@@ -113,9 +121,24 @@ func (s *Server) handleTool(w http.ResponseWriter, r *http.Request) {
 			send("", rep)
 		})
 	case "ping":
-		tools.RunSeries(ctx, kind, dst, 0, 0, time.Second, tools.PingProbe(tools.Echo, dst), func(rep tools.SeriesReport) { send("", rep) })
+		tools.RunSeries(ctx, kind, dst, 0, count, time.Second, tools.PingProbe(tools.Echo, dst), func(rep tools.SeriesReport) { send("", rep) })
 	case "tcp":
-		tools.RunSeries(ctx, kind, dst, port, 0, time.Second, tools.TCPProbe(dst, port), func(rep tools.SeriesReport) { send("", rep) })
+		probe := tools.TCPProbe(dst, port)
+		check := probe(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		if check.RTT < 0 {
+			address := netip.AddrPortFrom(dst, uint16(port))
+			message := fmt.Sprintf("Could not connect to %s. TCP ping was not run.", address)
+			if check.Status == "timeout" {
+				message = fmt.Sprintf("No response from %s before the timeout. TCP ping was not run.", address)
+			}
+			send("failure", map[string]string{"error": message})
+			return
+		}
+		send("port-open", map[string]int{"port": port})
+		tools.RunSeries(ctx, kind, dst, port, count, time.Second, probe, func(rep tools.SeriesReport) { send("", rep) })
 	}
 	if err != nil {
 		send("failure", map[string]string{"error": err.Error()})

@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"packettrail/internal/enrich"
@@ -61,26 +62,91 @@ func (s *Server) globalping(ctx context.Context, method, path string, body io.Re
 	return json.NewDecoder(io.LimitReader(res.Body, 256<<10)).Decode(result)
 }
 
+type probePlace struct {
+	Country string
+	City    string
+}
+
+var probeCountry = regexp.MustCompile("^[A-Z]{2}$")
+var probeCache struct {
+	sync.Mutex
+	at     time.Time
+	places []map[string]any
+}
+
+func (s *Server) globalpingPlaces(w http.ResponseWriter, r *http.Request) {
+	probeCache.Lock()
+	defer probeCache.Unlock()
+	if time.Since(probeCache.at) < 2*time.Minute {
+		writeJSON(w, probeCache.places)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.globalping.io/v1/probes", nil)
+	if err != nil {
+		writeErr(w, 502, "Could not request the Globalping probe directory.")
+		return
+	}
+	req.Header.Set("User-Agent", "PacketTrail/"+s.opts.Version+" (https://github.com/mattbrianb/packettrail)")
+	response, err := http.DefaultClient.Do(req)
+	if err != nil {
+		writeErr(w, 502, "Globalping probe availability could not be loaded.")
+		return
+	}
+	defer response.Body.Close()
+	var probes []struct{ Location probePlace }
+	if response.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(response.Body, 12<<20)).Decode(&probes) != nil {
+		writeErr(w, 502, "Globalping probe availability could not be loaded.")
+		return
+	}
+	counts := make(map[probePlace]int)
+	for _, p := range probes {
+		if !probeCountry.MatchString(p.Location.Country) {
+			continue
+		}
+		counts[probePlace{Country: p.Location.Country}]++
+		if p.Location.City != "" {
+			counts[p.Location]++
+		}
+	}
+	places := make([]map[string]any, 0, len(counts))
+	for place, count := range counts {
+		places = append(places, map[string]any{"country": place.Country, "city": place.City, "online": count})
+	}
+	probeCache.places, probeCache.at = places, time.Now()
+	writeJSON(w, places)
+}
+
 func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Target    string
 		Kind      string
 		Record    string
 		Path      string
-		Locations []string
+		Count     int
+		Locations []probePlace
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil || len(in.Locations) == 0 || len(in.Locations) > 3 {
-		writeErr(w, 400, "Choose one to three probe locations.")
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil ||
+		in.Count < 1 || in.Count > 10 || len(in.Locations) == 0 || len(in.Locations) > in.Count {
+		writeErr(w, 400, "Choose 1–10 probes and at least one probe per selected location.")
 		return
 	}
-	locations := make([]map[string]string, 0, len(in.Locations))
-	for _, name := range in.Locations {
-		name = strings.TrimSpace(name)
-		if name == "" || len(name) > 100 || strings.ContainsAny(name, "\r\n\x00") {
-			writeErr(w, 400, "Enter a city, country or network for each probe location.")
+	locations := make([]map[string]any, 0, len(in.Locations))
+	seen := make(map[probePlace]bool)
+	for _, place := range in.Locations {
+		place.Country = strings.ToUpper(strings.TrimSpace(place.Country))
+		place.City = strings.TrimSpace(place.City)
+		if !probeCountry.MatchString(place.Country) || len(place.City) > 100 || strings.ContainsAny(place.City, "\r\n\x00") || seen[place] {
+			writeErr(w, 400, "Choose distinct countries or cities from the probe list.")
 			return
 		}
-		locations = append(locations, map[string]string{"magic": name})
+		seen[place] = true
+		entry := map[string]any{"country": place.Country}
+		if place.City != "" {
+			entry["city"] = place.City
+		}
+		locations = append(locations, entry)
 	}
 	select {
 	case comparisonSlot <- struct{}{}:
@@ -138,8 +204,8 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	payload, _ := json.Marshal(map[string]any{
-		"type": kind, "target": target, "locations": locations,
-		"limit": len(locations), "measurementOptions": options,
+		"type": kind, "target": target, "locations": locations, "limit": in.Count,
+		"measurementOptions": options,
 	})
 	var created struct{ ID string }
 	if err := s.globalping(ctx, http.MethodPost, "", bytes.NewReader(payload), &created); err != nil {
@@ -185,7 +251,7 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 		}
 		select {
 		case samples := <-local:
-			writeJSON(w, map[string]any{"target": target, "kind": kind, "local": samples, "remote": result.Results})
+			writeJSON(w, map[string]any{"target": target, "kind": kind, "requested": in.Count, "local": samples, "remote": result.Results})
 		case <-ctx.Done():
 			writeErr(w, 504, "The local comparison timed out.")
 		}

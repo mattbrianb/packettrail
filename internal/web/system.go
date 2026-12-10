@@ -19,6 +19,7 @@ type SystemView struct {
 
 func (s *Server) registerSystemRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/system", s.handleSystem)
+	s.registerProcessActions(mux)
 }
 
 func (s *Server) handleSystem(w http.ResponseWriter, r *http.Request) {

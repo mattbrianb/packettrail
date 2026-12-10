@@ -206,7 +206,7 @@ class Table {
     this.pending = false;
     this.holding = false;
     const defSort = opts.sort || { key: (cols.find(c => c.num) || cols[0]).key, dir: -1 };
-    this.sort = saved.get('sort.' + id, defSort);
+    this.sort = saved.get('sort.' + (id === 'apps' ? 'apps.v2' : id), defSort);
     if (!cols.some(c => c.key === this.sort.key && !c.hidden && !c.nosort)) this.sort = defSort;
     this.el.innerHTML = '<thead></thead><tbody></tbody>';
     this.thead = this.el.tHead;
@@ -282,11 +282,27 @@ class Table {
       const sorted = this.sort.key === c.key;
       const cls = [c.num ? 'num' : '', sorted ? 'sorted' : '', c.nosort ? 'nosort' : '', c.cls && c.cls.includes('chev') ? 'chev' : ''].join(' ').trim();
       const title = c.nosort ? '' : esc(c.title || 'Sort by ' + c.label);
-      return `<th class="${cls}" data-key="${c.key}" title="${title}">${sorted && c.num ? arrow : ''}${esc(c.label)}${sorted && !c.num ? arrow : ''}</th>`;
+      const sortState = sorted ? ` aria-sort="${this.sort.dir > 0 ? 'ascending' : 'descending'}"` : '';
+      return `<th class="${cls}" data-key="${c.key}" title="${title}"${sortState}>${sorted && c.num ? arrow : ''}${esc(c.label)}${sorted && !c.num ? arrow : ''}</th>`;
     }).join('') + '</tr>';
     if (head !== this.headSig) {
       this.thead.innerHTML = head;
       this.headSig = head;
+      if (this.el.classList.contains('fitted-table')) {
+        const spacious = {name:190,ip:136,host:190,org:180,pids:116,ptr:160,city:120,country:112,uploadRule:112};
+        const widths = cols.map(col => col.cls?.includes('chev') ? 28 : spacious[col.key] ?? Math.max(66,col.label.length * 7 + 20));
+        const total = widths.reduce((sum,width) => sum + width,0);
+        const group = document.createElement('colgroup');
+        for (const width of widths) {
+          const col = document.createElement('col');
+          col.style.width = 100 * width / total + '%';
+          group.append(col);
+        }
+        this.el.querySelector(':scope > colgroup')?.remove();
+        this.el.prepend(group);
+        this.el.style.minWidth = total + 'px';
+      }
+
     }
     const seen = new Set();
     let cursor = this.tbody.firstChild;
@@ -377,7 +393,7 @@ class Table {
       if (!col || col.nosort) return;
       if (this.sort.key === col.key) this.sort.dir *= -1;
       else this.sort = { key: col.key, dir: col.num ? -1 : 1 };
-      saved.set('sort.' + this.id, this.sort);
+      saved.set('sort.' + (this.id === 'apps' ? 'apps.v2' : this.id), this.sort);
       this.render(true);
       return;
     }
@@ -957,7 +973,7 @@ function closeRouteSheet() {
 
 // ---------------------------------------------------------------- diagnostics (MTR, traceroute, ping, TCP)
 
-const TOOL_LABEL = { mtr: 'MTR', trace: 'Traceroute', ping: 'Ping', tcp: 'TCP port' };
+const TOOL_LABEL = { mtr: 'MTR', trace: 'Traceroute', ping: 'Ping', tcp: 'TCP ping' };
 const fmtMs = v => (v === undefined || v === null || v < 0) ? '–' : v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v).toString();
 
 function selectionIn(el) {
@@ -966,11 +982,13 @@ function selectionIn(el) {
 }
 
 class Diag {
-  constructor(el, ip, port) {
+  constructor(el, ip, port, options = {}) {
+    this.fixedKind = options.kind;
+    this.count = options.count;
     this.el = el;
     this.ip = ip;
     this.port = port || 443;
-    this.kind = saved.get('diagKind', 'mtr');
+    this.kind = this.fixedKind || saved.get('diagKind', 'mtr');
     this.es = null;
     this.data = null;
     this.running = false;
@@ -1001,6 +1019,10 @@ class Diag {
     this.statusEl = $('.diag-status', el);
     this.copyBtn = $('.diag-copy', el);
     this.body = $('.diag-body', el);
+    if (this.fixedKind) {
+      this.seg.hidden = true;
+      $('.diag-title', el).lastChild.textContent = TOOL_LABEL[this.fixedKind];
+    }
     initSeg(this.seg, k => this.setKind(k));
     this.runBtn.addEventListener('click', () => (this.running ? this.stop() : this.start()));
     this.copyBtn.addEventListener('click', async () => {
@@ -1016,7 +1038,7 @@ class Diag {
   setKind(k) {
     if (this.running) this.stop();
     this.kind = k;
-    saved.set('diagKind', k);
+    if (!this.fixedKind) saved.set('diagKind', k);
     setSeg(this.seg, k);
     this.portField.hidden = k !== 'tcp';
     this.routeView = 'path';
@@ -1028,9 +1050,9 @@ class Diag {
       mtr: 'Continuous traceroute: probes every hop each second and builds loss and latency statistics per hop.',
       trace: 'Three probes per hop to map the path once.',
       ping: 'ICMP echo every second, with loss, latency and jitter.',
-      tcp: 'Times a TCP handshake to the port every second. Useful where ICMP is filtered.',
+      tcp: 'Check whether the port accepts a connection, then time repeated TCP handshakes.',
     }[k];
-    this.body.innerHTML = `<div class="diag-empty">${esc(hint)} Results stay on this PC.</div>`;
+    this.body.innerHTML = `<div class="diag-empty">${esc(this.count && k !== 'tcp' ? 'Runs '+this.count+' '+(k === 'mtr' ? 'rounds' : 'probes')+' from this PC.' : hint)} Results stay on this PC.</div>`;
   }
   start() {
     this.stop(true);
@@ -1047,18 +1069,22 @@ class Diag {
     this.runBtn.textContent = 'Stop';
     this.runBtn.classList.remove('primary');
     this.copyBtn.hidden = true;
-    this.status('Starting…', 'live');
-    this.body.innerHTML = '<div class="diag-empty">Waiting for the first results…</div>';
-    const url = `/api/tool?kind=${this.kind}&ip=${encodeURIComponent(this.ip)}&port=${port}&token=${encodeURIComponent(token)}`;
+    this.status(this.kind === 'tcp' ? 'Checking port '+port+'…' : 'Starting…', 'live');
+    this.body.textContent = this.kind === 'tcp' ? 'Trying to connect to the destination before measuring latency.' : 'Waiting for the first results…';
+    const url = `/api/tool?kind=${this.kind}&ip=${encodeURIComponent(this.ip)}&port=${port}&token=${encodeURIComponent(token)}` + (this.count ? '&count='+this.count : '');
     const es = new EventSource(url);
     this.es = es;
     es.onmessage = e => {
       this.data = JSON.parse(e.data);
       this.render();
     };
+    es.addEventListener('port-open', () => {
+      this.status('Port '+port+' open', 'live');
+      this.body.textContent = 'Measuring TCP handshake latency…';
+    });
     es.addEventListener('done', e => {
       const d = JSON.parse(e.data || '{}');
-      this.finish(d.reason || (this.kind === 'trace' ? 'Completed' : 'Stopped'));
+      this.finish(d.reason || (this.kind === 'trace' || this.count ? 'Completed' : 'Stopped'));
     });
     es.addEventListener('failure', e => this.finish(JSON.parse(e.data || '{}').error || 'Failed', true));
     es.onerror = () => {
@@ -1076,6 +1102,7 @@ class Diag {
     this.runBtn.textContent = this.data ? 'Run again' : 'Start';
     this.runBtn.classList.add('primary');
     if (this.data) { this.data.running = false; this.render(true); }
+    else this.body.textContent = isErr ? msg : '';
     this.copyBtn.hidden = !this.data;
     this.status(msg, isErr ? 'bad' : '');
   }
@@ -1093,7 +1120,7 @@ class Diag {
     this.copyBtn.hidden = false;
     if (this.running) {
       const what = d.kind === 'mtr' || d.kind === 'trace' ? `round ${d.rounds}` : `${d.sent} sent`;
-      this.status(`Running · ${what}`, 'live');
+      this.status(d.kind === 'tcp' ? `TCP latency · ${what}` : `Running · ${what}`, 'live');
     }
   }
   renderPath(d) {
@@ -1226,17 +1253,30 @@ const asnExpand = {
 // ---------------------------------------------------------------- tables
 
 const tables = {};
+const uploadLimits = new Map();
+const limitPathKey = path => (path || '').replaceAll('\\', '/').toLowerCase();
+const uploadLimitRate = kbps => (kbps / 1000).toLocaleString(undefined, {maximumFractionDigits:3}) + ' Mbps';
 tables.apps = new Table('apps', [
   { key: 'spark', label: 'Last 60 s', csv: false, html: r => spark(r.spark), sortVal: r => r.rateIn + r.rateOut, num: true, title: 'Traffic over the last 60 seconds (sort = current rate)' },
   { key: 'name', label: 'Application', cls: 'trunc strong', html: r => appCell(r.key, r.name), tip: r => r.path || r.name, text: r => `${r.name} ${r.path || ''}` },
   { key: 'pids', label: 'PID', cls: 'dim mono-sm', title: 'Process IDs seen in the last 10 minutes' },
-  ...rateCols(), ...byteCols(), ...qualityCols(),
+  ...rateCols(),
+  { key: 'uploadRule', label: 'Upload limit', nosort: true, csv: false, html: r => {
+    if (!r.path || !/\.exe$/i.test(r.path)) return '';
+    const kbps = uploadLimits.get(limitPathKey(r.path));
+    const label = kbps ? uploadLimitRate(kbps) : 'Set limit';
+    const status = kbps ? '<span class="upload-rule-status">Active</span>' : '';
+    return '<button type="button" class="btn upload-rule" data-upload-rule'+(kbps ? ' data-active' : '')+
+      ' aria-label="'+esc(kbps ? 'Edit active upload limit for '+r.name+' · '+label : 'Set upload limit for '+r.name)+
+      '">'+status+esc(label)+'</button>';
+  } },
+  ...byteCols(), ...qualityCols(),
   { key: 'ips', label: 'Remote IPs', num: true },
   { key: 'flows', label: 'Endpoints', num: true, title: 'Distinct protocol / IP / port combinations' },
   ...timeCols(),
   { key: 'path', label: 'Path', hidden: true },
 ], {
-  sort: { key: 'total', dir: -1 },
+  sort: { key: 'rateSum', dir: -1 },
   rowKey: r => r.key,
   onSelect: r => selectApp(r),
   selected: r => r.key === state.app,
@@ -1261,44 +1301,58 @@ $('#activeApps').onclick = e => {
   tables.apps.opts.prefilter = active ? r => r.rateIn + r.rateOut > 0 : null;
   tables.apps.render(true);
 };
-$('#columnsBtn').onclick = () => $('#columnsDialog').showModal();
-const tableDensity = $('#tableDensity');
-tableDensity.value = saved.get('tableDensity', 'compact') === 'comfortable' ? 'comfortable' : 'compact';
-function applyTableDensity() {
-  document.documentElement.dataset.tableDensity = tableDensity.value;
+tables.apps.cols.find(col => col.key === 'uploadRule').hidden = true;
+let columnTable;
+function columnPreference(table, col) {
+  return (table.id === 'apps' ? 'omit.' : 'omit.' + table.id + '.') + col.key;
 }
-tableDensity.onchange = () => {
-  saved.set('tableDensity', tableDensity.value);
-  applyTableDensity();
+function optionalColumns(table) {
+  const visible = table.cols.filter(col => !col.hidden && col.label);
+  const identity = visible.find(col => ['name','ip','asn','mount','drive'].includes(col.key)) || visible[0];
+  return visible.filter(col => col !== identity);
+}
+function setColumnVisibility(table, col, visible) {
+  col.omitted = !visible;
+  saved.set(columnPreference(table,col), col.omitted);
+}
+function refreshColumns(table) {
+  if (!table.visible().some(col => col.key === table.sort.key)) {
+    const fallback = table.visible().find(col => !col.nosort && col.label);
+    if (fallback) table.sort = {key:fallback.key,dir:1};
+  }
+  table.collapse();
+  table.ents.clear();
+  table.tbody.replaceChildren();
+  table.render(true);
+}
+function openColumns(table, title) {
+  columnTable = table;
+  $('#columnsTitle').textContent = title+' columns';
+  const choices = $('#columnChoices');
+  choices.replaceChildren();
+  for (const col of optionalColumns(table)) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !col.omitted;
+    const mark = document.createElement('span');
+    mark.className = 'column-check';
+    mark.setAttribute('aria-hidden','true');
+    label.append(box,mark,col.label);
+    choices.append(label);
+    box.onchange = () => {
+      setColumnVisibility(table,col,box.checked);
+      refreshColumns(table);
+    };
+  }
+  if (!$('#columnsDialog').open) $('#columnsDialog').showModal();
+}
+$('#resetColumns').onclick = () => {
+  for (const col of optionalColumns(columnTable)) setColumnVisibility(columnTable,col,true);
+  refreshColumns(columnTable);
+  openColumns(columnTable,$('#columnsTitle').textContent.replace(/ columns$/,''));
 };
-applyTableDensity();
-for (const col of tables.apps.cols.filter(c => !c.hidden && c.key !== 'name')) {
-  col.omitted = saved.get('omit.' + col.key, false);
-  const label = document.createElement('label');
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.checked = !col.omitted;
-  const mark = document.createElement('span');
-  mark.className = 'column-check';
-  mark.setAttribute('aria-hidden','true');
-  label.append(box, mark, col.label);
-  $('#columnChoices').append(label);
-  if (col.omitted && tables.apps.sort.key === col.key) tables.apps.sort = {key:'name',dir:1};
-  box.onchange = () => {
-    col.omitted = !box.checked;
-    sizeApplicationColumns();
-    saved.set('omit.' + col.key, col.omitted);
-    if (col.omitted && tables.apps.sort.key === col.key) tables.apps.sort = {key:'name',dir:1};
-    tables.apps.ents.clear();
-    tables.apps.tbody.replaceChildren();
-    tables.apps.render(true);
-  };
-}
 
-function sizeApplicationColumns() {
-  tables.apps.el.classList.toggle('compact-columns', tables.apps.cols.some(c => c.omitted));
-}
-sizeApplicationColumns();
 
 tables.flows = new Table('flows', [
   chevCol(),
@@ -1661,6 +1715,14 @@ class Chart {
 }
 
 const mainChart = new Chart($('#mainChart'), $('#mainTip'));
+const trafficToggle = $('#toggleTraffic');
+trafficToggle.onclick = () => {
+  const graph = $('#trafficGraph');
+  graph.hidden = !graph.hidden;
+  trafficToggle.setAttribute('aria-expanded', !graph.hidden);
+  trafficToggle.textContent = graph.hidden ? 'Show chart' : 'Hide chart';
+};
+$('#jumpShortcut').textContent = /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 function pinSample(index) {
   const point = mainChart.points[index];
   mainChart.pin = point ? {...point, step:mainChart.step} : null;
@@ -1750,7 +1812,13 @@ async function loadASNs() { tables.asns.setRows(await api('/api/asns?period=' + 
 
 async function loadStatus() {
   const s = await api('/api/status');
+  const firstStatus = !state.status;
   state.status = s;
+  if (firstStatus && s.os === 'windows' && s.capture?.backend !== 'demo') {
+    tables.apps.cols.find(col => col.key === 'uploadRule').hidden = false;
+    tables.apps.render(true);
+    refreshUploadRules().catch(() => {});
+  }
   const cap = s.capture || {};
   $('#host').textContent = s.hostname ? `${s.hostname} · ${s.os === 'darwin' ? 'macOS' : s.os}` : '';
   // Linux without root sees less; macOS (nettop) needs no root for bytes per app.
@@ -2249,7 +2317,7 @@ const TOOL_SKELETON = `
     <div class="xcol" data-sec="facts"></div>
     <div class="xcol"><div class="xtitle">Applications talking to this IP</div><div data-sec="apps"></div></div>
   </div>`;
-const toolState = { target: null, ip: '', seq: 0 };
+const toolState = { target: null, ip: '', port: 0, seq: 0 };
 
 function renderToolRecent() {
   const list = saved.get('toolRecent', []);
@@ -2271,7 +2339,15 @@ function rememberTool(q) {
 async function runTool(q, opts = {}) {
   q = (q || '').trim();
   if (!q) { toast('Enter an IP address or hostname'); $('#toolTarget').focus(); return; }
+  const kind = opts.kind || kitView || 'mtr';
+  if (kind !== kitView) showToolkit(kind);
+  const targets = kind === 'ping' ? [...new Set(q.split(/[,\s]+/).filter(Boolean))] : [q];
+  if (targets.length > 3) { toast('Enter up to three ping destinations'); return; }
+  const portField = $('#toolPort');
+  if (kind === 'tcp' && !opts.port && !portField.reportValidity()) return;
+  clearToolBatch();
   const seq = ++toolState.seq;
+  if (targets.length > 1) { await runToolBatch(targets, seq); return; }
   const go = $('#toolGo');
   go.disabled = true;
   let t;
@@ -2286,8 +2362,41 @@ async function runTool(q, opts = {}) {
   if (seq !== toolState.seq) return;
   rememberTool(q);
   toolState.target = t;
-  if (opts.kind) { saved.set('diagKind', opts.kind); showToolkit(opts.kind); }
-  await openToolIP(t.addrs[0], opts.port || t.port, true);
+  toolState.port = kind === 'tcp' ? opts.port || t.port || portField.valueAsNumber : 0;
+  if (kind === 'tcp') portField.value = String(toolState.port);
+  await openToolIP(t.addrs[0], toolState.port, true);
+}
+
+function clearToolBatch() {
+  const batch = $('#toolBatch');
+  for (const el of batch.querySelectorAll('.xdiag')) el._diag?.stop(true);
+  batch.replaceChildren();
+  batch.hidden = true;
+}
+async function runToolBatch(targets, seq) {
+  const batch = $('#toolBatch');
+  const panel = $('#toolPanel');
+  panel._diag?.stop(true);
+  panel.hidden = true;
+  $('#toolEmpty').hidden = $('#toolResolved').hidden = true;
+  const count = Number($('#toolSamples').value);
+  batch.hidden = false;
+  await Promise.all(targets.map(async target => {
+    const group = document.createElement('section');
+    const title = document.createElement('h3');
+    title.textContent = target;
+    const result = document.createElement('div');
+    result.className = 'xdiag';
+    group.append(title,result);
+    batch.append(group);
+    try {
+      const {addrs} = await api('/api/resolve?q='+encodeURIComponent(target));
+      if (seq !== toolState.seq) return;
+      rememberTool(target);
+      result._diag = new Diag(result,addrs[0],0,{kind:'ping',count});
+      result._diag.start();
+    } catch (err) { if (seq === toolState.seq) result.textContent = err.message; }
+  }));
 }
 
 function renderToolResolved() {
@@ -2302,20 +2411,21 @@ function renderToolResolved() {
 async function openToolIP(ip, port, autostart) {
   const panel = $('#toolPanel');
   if (panel._diag) panel._diag.stop(true);
+  const seq = toolState.seq;
   toolState.ip = ip;
   renderToolResolved();
   let d;
   try {
     d = await api(`/api/ip?period=${state.period}&ip=${encodeURIComponent(ip)}`);
   } catch (e) { toast('Could not load details: ' + e.message); return; }
-  if (toolState.ip !== ip) return;
+  if (toolState.ip !== ip || seq !== toolState.seq) return;
   if (panel._diag) panel._diag.stop(true);
   $('#toolEmpty').hidden = true;
   panel.hidden = false;
   panel.innerHTML = TOOL_SKELETON;
   panel._built = true;
   const out = (d.apps || []).find(a => a.dir === 'out');
-  panel._diag = new Diag($('.xdiag', panel), d.ip, port || (out ? out.port : 443));
+  panel._diag = new Diag($('.xdiag', panel), d.ip, port || (out ? out.port : 443), {kind:kitView, count:kitView === 'trace' ? 0 : Number($('#toolSamples').value)});
   fillToolPanel(d);
   panel.querySelectorAll('.seg').forEach(seg => { placeThumb(seg); setTimeout(() => { placeThumb(seg); seg.classList.add('ready'); }, 60); });
   if (autostart) panel._diag.start();
@@ -2361,7 +2471,7 @@ function initToolsUI() {
   });
   $('#toolResolved').addEventListener('click', e => {
     const b = e.target.closest('[data-tool-ip]');
-    if (b && b.dataset.toolIp !== toolState.ip) openToolIP(b.dataset.toolIp, toolState.target && toolState.target.port, true);
+    if (b && b.dataset.toolIp !== toolState.ip) openToolIP(b.dataset.toolIp, toolState.port, true);
   });
 }
 
@@ -3224,6 +3334,8 @@ document.addEventListener('visibilitychange', tick);
 
 // App details open in a panel that slides over from the right; the apps list
 // keeps its full height behind it. Clicking the open app again closes it.
+$('#detailManageRules').onclick = () => { setTab('tools'); showToolkit('limits'); };
+
 function selectApp(r) {
   if (state.app === r.key && $('#detail').classList.contains('open')) { closeApp(); return; }
   const first = !state.app;
@@ -3234,7 +3346,7 @@ function selectApp(r) {
   sheet.setAttribute('aria-hidden', 'false');
   fillAppKpis(r);
   $('#dName').textContent = r.name;
-  $('#uploadLimit').hidden = state.status?.os !== 'windows' || !r.path;
+  updateDetailRule(r);
   $('#dIcon').outerHTML = appIcon(r.key, r.name, 'lg', 'dIcon');
   $('#dSub').textContent = [r.path, r.pids && 'PID ' + r.pids].filter(Boolean).join('  ·  ');
   tables.flows.collapse();
@@ -3351,10 +3463,11 @@ function initSeg(seg, onPick, key = 'value') {
     if (b && b.dataset[key]) onPick(b.dataset[key]);
   });
   seg.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const keys = ['ArrowLeft','ArrowRight'];
+    if (!keys.includes(e.key)) return;
     const btns = [...seg.querySelectorAll('button')];
     const i = btns.findIndex(b => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-selected') === 'true');
-    const next = btns[(i + (e.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length];
+    const next = btns[(i + (e.key === keys[1] ? 1 : btns.length - 1)) % btns.length];
     e.preventDefault();
     next.focus();
     onPick(next.dataset[key]);
@@ -3603,7 +3716,51 @@ async function exportTable(id) {
     toast('Export failed: ' + e.message);
   }
 }
-$$('[data-export]').forEach(b => b.addEventListener('click', () => exportTable(b.dataset.export)));
+const densitySelectors = [];
+function setTableDensity(value) {
+  document.documentElement.dataset.tableDensity = value;
+  for (const control of densitySelectors) control.value = value;
+}
+for (const button of $$('[data-export]')) {
+  button.addEventListener('click', () => exportTable(button.dataset.export));
+  const actions = document.createElement('div');
+  actions.className = 'table-actions';
+  const label = document.createElement('label');
+  label.className = 'density-field';
+  const select = document.createElement('select');
+  select.className = 'field';
+  select.add(new Option('Compact','compact'));
+  select.add(new Option('Comfortable','comfortable'));
+  select.onchange = () => {
+    setTableDensity(select.value);
+    saved.set('tableDensity', select.value);
+  };
+  label.append('Density',select);
+  button.before(actions);
+  actions.append(label,button);
+  densitySelectors.push(select);
+}
+setTableDensity(saved.get('tableDensity','compact') === 'comfortable' ? 'comfortable' : 'compact');
+const columnLabels = {apps:'Application',flows:'Endpoint',ips:'Remote IP',asns:'Network',peers:'Peering',ifaces:'Adapter',disks:'Disk',procs:'Process'};
+for (const [id,title] of Object.entries(columnLabels)) {
+  const table = tables[id];
+  table.el.classList.add('fitted-table');
+  for (const col of optionalColumns(table)) col.omitted = saved.get(columnPreference(table,col),false);
+  if (id === 'apps') {
+    const rule = table.cols.find(col => col.key === 'uploadRule');
+    rule.omitted = saved.get(columnPreference(table,rule),false);
+  }
+  if (table.cols.find(col => col.key === table.sort.key)?.omitted) refreshColumns(table);
+  const button = id === 'apps' ? $('#columnsBtn') : document.createElement('button');
+  if (id !== 'apps') {
+    button.type = 'button';
+    button.className = 'btn sm';
+    button.textContent = 'Columns';
+    $('#count-'+id).before(button);
+  }
+  button.onclick = () => openColumns(table,title);
+}
+
 
 // ---------------------------------------------------------------- start
 
@@ -3627,75 +3784,162 @@ setPeriod(state.period);
 if (document.fonts) document.fonts.ready.then(() => allSegs().forEach(placeThumb));
 setTimeout(() => allSegs().forEach(seg => { placeThumb(seg); seg.classList.add('ready'); }), 60);
 const kitLabels = {
-  ping: ['Ping','Measure latency and packet loss from this PC.'],
+  ping: ['Run ping','Measure latency and packet loss from this PC.'],
   mtr: ['Run MTR','Watch each hop update while the test runs.'],
   trace: ['Trace route','Show the sequence of router hops.'],
-  tcp: ['Test port','Enter a host and port, for example example.com:443.']
+  tcp: ['Run TCP ping','Check the port, then measure TCP handshake latency.']
 };
-let kitView = kitLabels[saved.get('diagKind','mtr')] ? saved.get('diagKind','mtr') : 'mtr';
+const toolGuides = {
+  ping: ['Enter an IP address or hostname and select Ping.', 'Use commas to ping up to three destinations. The test sends the selected number of pings to each destination.'],
+  mtr: ['Enter a destination and select Run MTR.', 'Wait for several rounds. Compare loss and latency across hops; check whether they also affect the final destination.'],
+  trace: ['Enter an IP address or hostname and select Trace route.', 'Read the hops in order. The Map view shows estimated locations when available.'],
+  tcp: ['Enter a hostname or IP and choose a port (1–65535). A pasted host:port address fills the Port field.', 'Select Run TCP ping. If the port accepts a connection, PacketTrail measures round-trip time. If it cannot connect, the test stops and shows why.'],
+  globalping: ['Choose a test type, then enter its target.', 'Add locations using the presets or search the online directory. Remove them from the selected list.', 'Choose up to 10 remote probes across your selected locations. Ping also runs from This PC.'],
+  speed: ['Choose a server, then select Run speed test.', 'Watch the download and upload phases, or cancel at any time.'],
+  limits: ['In Applications, right-click an app and select Set upload limit.', 'Enter a rate and unit. Return here to see the limits PacketTrail created and reset them individually or together.']
+};
+let kitView = '';
 function showToolkit(view) {
+  if (kitView !== view) {
+    ++toolState.seq;
+    toolState.ip = '';
+    $('#toolGo').disabled = false;
+    $('#toolPanel')._diag?.stop(true);
+    $('#toolPanel').hidden = $('#toolResolved').hidden = true;
+    $('#toolEmpty').hidden = false;
+    clearToolBatch();
+  }
   kitView = view;
   const local = kitLabels[view];
   for (const button of $$('[data-kit]')) button.setAttribute('aria-pressed', button.dataset.kit === view);
+  $('#toolPlaceholder').hidden = !!view;
   $('#toolLocal').hidden = !local;
+  $('#toolPortField').hidden = $('#toolPort').disabled = view !== 'tcp';
   $('#toolGlobal').hidden = view !== 'globalping';
   $('#toolSpeed').hidden = view !== 'speed';
   $('#toolLimits').hidden = view !== 'limits';
+  const steps = toolGuides[view] || [];
+  $('#toolGuide').hidden = !steps.length;
+  $('#toolGuideSteps').replaceChildren(...steps.map(step => {
+    const li = document.createElement('li');
+    li.textContent = step;
+    return li;
+  }));
   if (local) {
     $('#toolGo').textContent = local[0];
     $('#toolNote').textContent = local[1];
+    $('#toolSamplesField').hidden = view === 'trace';
+    $('#toolSamplesLabel').textContent = view === 'mtr' ? 'Rounds' : view === 'tcp' ? 'Connections' : 'Pings';
+    $('#toolSamples').value = view === 'mtr' ? '10' : '4';
+    $('#toolTarget').placeholder = view === 'ping' ? 'IP or hostname; separate up to 3 with commas' : 'IP address or hostname';
+    $('#toolEmpty').querySelector('strong').textContent = local[0];
+    $('#toolEmpty').querySelector('span').textContent = local[1];
   }
-  if (view === 'globalping' && !$('#compareTarget').value) {
-    $('#compareTarget').value = $('#toolTarget').value.trim() || toolState.ip;
+  if (view === 'globalping') {
+    if (!$('#compareTarget').value) $('#compareTarget').value = $('#toolTarget').value.trim() || toolState.ip;
+    loadProbeDirectory();
   }
   if (view === 'limits') loadLimitChoices();
 }
-$$('[data-kit]').forEach(button => button.onclick = () => showToolkit(button.dataset.kit));
+$$('[data-kit]').forEach(button => button.onclick = () => {
+  showToolkit(button.dataset.kit);
+  if (innerWidth <= 820) requestAnimationFrame(() => $('.tool-workspace:not([hidden])')?.scrollIntoView({block:'nearest'}));
+});
 showToolkit(kitView);
 
-const suggestedProbes = ['Johannesburg','Cape Town','London','Frankfurt','New York','Singapore'];
-const chosenProbes = new Set(['Johannesburg','London','Frankfurt']);
-const probeChoices = $('#probeChoices');
-function addProbe(name) {
-  if (!name || [...chosenProbes].some(x => x.toLowerCase() === name.toLowerCase())) return;
-  if (chosenProbes.size >= 3) { toast('Remove a location before adding another'); return; }
-  chosenProbes.add(name);
+const suggestedProbes = [
+  ['ZA','Durban'],['ZA','Cape Town'],['ZA','Johannesburg'],['GB','London'],['DE',''],
+  ['NL','Amsterdam'],['SG','Singapore'],['JP',''],['BR',''],['US','New York'],['US','Ashburn'],
+  ['US','Chicago'],['US','Dallas'],['US','Los Angeles'],['US','Seattle'],['US','Miami'],['CN',''],['AU','']
+].map(([country,city]) => ({country,city}));
+const countryNames = new Intl.DisplayNames(['en'],{type:'region'});
+function probeLabel({country,city}) {
+  const name = country === 'US' ? 'USA' : countryNames.of(country);
+  return city && city !== 'Singapore' ? city+', '+name : name;
+}
+const probeKey = p => p.country+'|'+p.city.toLowerCase();
+const chosenProbes = new Map(suggestedProbes.filter(p => ['Johannesburg','London'].includes(p.city) || p.country === 'DE').map(p => [probeKey(p),p]));
+let globalMethod = 'ping';
+const probeTotal = $('#probeTotal');
+for (let count=1; count<=10; count++) probeTotal.add(new Option(String(count),String(count)));
+probeTotal.value = '3';
+let directory = [];
+let directoryState = 'idle';
+let comparisonRunning = false;
+let directoryAt = 0;
+async function loadProbeDirectory() {
+  if (directoryState === 'loading' || Date.now()-directoryAt < 120000) return;
+  directoryState = 'loading';
+  renderProbeChoices();
+  try {
+    directory = await api('/api/globalping/places');
+    directoryAt = Date.now();
+    directoryState = 'ready';
+  } catch { directoryState = 'unavailable'; }
   renderProbeChoices();
 }
 function renderProbeChoices() {
-  const names = [...new Set([...suggestedProbes,...chosenProbes])];
-  $('#probeCount').textContent = chosenProbes.size + ' of 3 selected';
-  $('#compareRun').disabled = !chosenProbes.size || comparisonRunning;
-  for (const name of names) {
-    let button = [...probeChoices.children].find(b => b.textContent === name);
-    if (!button) {
-      button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn';
-      button.textContent = name;
-      button.onclick = () => {
-        if (chosenProbes.delete(name)) {
-          if (!suggestedProbes.includes(name)) {
-            button.remove();
-            $('#compareLocation').focus();
-          }
-          renderProbeChoices();
-        } else addProbe(name);
-      };
-      probeChoices.append(button);
-    }
-    button.setAttribute('aria-pressed', chosenProbes.has(name));
+  const query = $('#compareLocation').value.trim().toLowerCase();
+  const source = query ? [...suggestedProbes,...directory] : suggestedProbes;
+  const matches = [...new Map(source.map(p => [probeKey(p),p])).values()]
+    .filter(p => !query || probeLabel(p).toLowerCase().includes(query) || p.country.toLowerCase() === query)
+    .slice(0,30);
+  const online = new Map(directory.map(p => [probeKey(p),p.online]));
+  const total = Number(probeTotal.value);
+  const count = chosenProbes.size;
+  const invalid = count > total;
+  $('#probeCount').textContent = count + (count === 1 ? ' location' : ' locations')+' selected';
+  $('#compareRun').disabled = !count || invalid || comparisonRunning;
+  $('#probeDirectoryStatus').textContent = directoryState === 'loading' ? 'Checking probe availability…'
+    : directoryState === 'unavailable' ? 'Live availability unavailable. You can still use presets.'
+    : query && !matches.length ? 'No matching city or country with known probes.' : '';
+  $('#probeActionStatus').textContent = invalid ? 'Increase the remote probe count or remove a location.' : globalMethod === 'ping' ? 'This PC + '+total+' remote '+(total === 1 ? 'probe' : 'probes') : '';
+  const available = $('#probeChoices');
+  available.replaceChildren();
+  for (const place of matches) {
+    const key = probeKey(place), added = chosenProbes.has(key);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn';
+    const name = probeLabel(place);
+    const availability = directoryState === 'ready' ? ' · '+(online.get(key) || 0)+' online' : '';
+    button.textContent = (added ? 'Added' : 'Add')+' · '+name+availability;
+    button.disabled = added;
+    button.onclick = () => {
+      if (chosenProbes.size >= 10) { toast('Select up to 10 locations'); return; }
+      chosenProbes.set(key,place);
+      if (chosenProbes.size > Number(probeTotal.value)) probeTotal.value = String(chosenProbes.size);
+      renderProbeChoices();
+      $('#compareLocation').focus({preventScroll:true});
+    };
+    available.append(button);
   }
+  $('#selectedProbes').replaceChildren(...[...chosenProbes.values()].map(place => {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = probeLabel(place);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn sm';
+    button.textContent = 'Remove';
+    button.setAttribute('aria-label','Remove '+probeLabel(place));
+    button.onclick = () => {
+      chosenProbes.delete(probeKey(place));
+      renderProbeChoices();
+      $('#compareLocation').focus({preventScroll:true});
+    };
+    li.append(label,button);
+    return li;
+  }));
 }
-let comparisonRunning = false;
 renderProbeChoices();
-$('#addProbe').onclick = () => {
-  const input = $('#compareLocation');
-  addProbe(input.value.trim());
-  if (chosenProbes.has(input.value.trim())) input.value = '';
-};
+probeTotal.onchange = renderProbeChoices;
+$('#compareLocation').oninput = renderProbeChoices;
 $('#compareLocation').onkeydown = e => {
-  if (e.key === 'Enter') { e.preventDefault(); $('#addProbe').click(); }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('#probeChoices button:not(:disabled)')?.click();
+  }
 };
 const globalMethods = {
   ping: ['Run ping comparison','Compare latency and packet loss with this PC.','Public IP or hostname'],
@@ -3704,10 +3948,10 @@ const globalMethods = {
   dns: ['Look up DNS','Compare answers from the probes’ DNS resolvers.','Domain name'],
   http: ['Test HTTPS','Check response status and timing with an HTTPS HEAD request.','Public hostname']
 };
-let globalMethod = 'ping';
 for (const button of $$('#globalMethods [data-method]')) {
   button.onclick = () => {
     globalMethod = button.dataset.method;
+    renderProbeChoices();
     for (const option of $$('#globalMethods button')) option.setAttribute('aria-pressed', option === button);
     const [label,description,target] = globalMethods[globalMethod];
     $('#compareRun').textContent = label;
@@ -3722,7 +3966,7 @@ for (const button of $$('#globalMethods [data-method]')) {
 $('#compareForm').onsubmit = async e => {
   e.preventDefault();
   const out = $('#compareResults');
-  if (comparisonRunning || !chosenProbes.size) return;
+  if (comparisonRunning || !chosenProbes.size || chosenProbes.size > Number(probeTotal.value)) return;
   comparisonRunning = true;
   renderProbeChoices();
   out.textContent = 'Waiting for Globalping probes…';
@@ -3732,13 +3976,19 @@ $('#compareForm').onsubmit = async e => {
       kind: globalMethod,
       record: $('#globalRecord').value,
       path: $('#globalPath').value || '/',
-      locations: [...chosenProbes]
+      count: Number(probeTotal.value),
+      locations: [...chosenProbes.values()]
     }), 'application/json');
     const summary = document.createElement('p');
     summary.textContent = 'Target · ' + response.target;
     out.replaceChildren(summary);
     const results = response.remote || [];
-    if (!results.length) out.append('No remote probe returned a result.');
+    const tally = document.createElement('p');
+    tally.className = 'row-note';
+    const localLabel = response.kind === 'ping' ? 'This PC + ' : '';
+    tally.textContent = localLabel+results.length+' of '+response.requested+' requested remote probes'+
+      (results.length < response.requested ? ' · Globalping returned fewer results for the selected locations.' : '');
+    out.append(tally);
     if (response.kind === 'ping') renderPingComparison(out,response);
     for (const {probe,result} of results) {
       const item = document.createElement('details');
@@ -3794,9 +4044,22 @@ function renderPingComparison(out,response) {
 
 const limitDialog = $('#limitDialog');
 let limitURL = '';
+const rateUnits = {Kbps:1,Mbps:1000,MBps:8000};
+const limitRate = $('#limitRate'), limitUnit = $('#limitUnit');
+let unitMultiplier = rateUnits.Mbps;
+function syncLimitUnit() {
+  const current = limitRate.valueAsNumber * unitMultiplier;
+  unitMultiplier = rateUnits[limitUnit.value];
+  limitRate.min = String(10/unitMultiplier);
+  limitRate.max = String(1000000/unitMultiplier);
+  if (Number.isFinite(current)) limitRate.value = String(Number((current/unitMultiplier).toPrecision(10)));
+}
+limitUnit.onchange = syncLimitUnit;
+syncLimitUnit();
 function showLimit(kbps) {
-  $('#limitState').textContent = kbps ? 'Active limit · '+kbps.toLocaleString()+' kbps' : 'No upload limit';
-  $('#limitRate').value = kbps || '';
+  const value = kbps / unitMultiplier;
+  $('#limitState').textContent = kbps ? 'Active limit · '+value.toLocaleString(undefined,{maximumFractionDigits:6})+' '+limitUnit.value : 'No upload limit';
+  limitRate.value = kbps ? String(value) : '';
   $('#limitApply').disabled = false;
   $('#limitRemove').disabled = !kbps;
 }
@@ -3816,25 +4079,47 @@ async function openTrafficLimit(key, name) {
   }
 }
 $('#uploadLimit').onclick = () => openTrafficLimit(state.app,state.appName);
+tables.apps.el.addEventListener('click', e => {
+  const button = e.target.closest('[data-upload-rule]');
+  const row = button && tables.apps.ents.get(button.closest('tr').dataset.key)?.row;
+  if (row) openTrafficLimit(row.key, row.name);
+});
+function updateDetailRule(app) {
+  $('#detailRules').hidden = state.status?.os !== 'windows' || !app?.path || !/\.exe$/i.test(app.path);
+  const cap = uploadLimits.get(limitPathKey(app?.path));
+  $('#detailRuleStatus').textContent = cap ? 'Active upload cap · '+uploadLimitRate(cap) : 'No upload cap';
+}
+async function refreshUploadRules() {
+  const limits = await api('/api/traffic-limits');
+  uploadLimits.clear();
+  for (const limit of limits) {
+    if (limit.path) uploadLimits.set(limitPathKey(limit.path), limit.kbps);
+  }
+  tables.apps.render();
+  updateDetailRule(tables.apps.ents.get(state.app)?.row);
+  return limits;
+}
 const activeLimits = $('#activeLimits');
 const limitsReset = $('#limitsReset');
-let updatingLimits = false;
+let updatingLimits = false, activeLimitCount = 0;
 async function loadLimitChoices() {
   const status = $('#limitListStatus');
   limitsReset.disabled = true;
+  activeLimitCount = 0;
   activeLimits.replaceChildren();
   status.textContent = 'Reading active policies…';
   try {
-    const limits = await api('/api/traffic-limits');
+    const limits = await refreshUploadRules();
     status.textContent = limits.length ? limits.length+' active upload '+(limits.length === 1 ? 'limit' : 'limits') : 'No active PacketTrail limits.';
-    limitsReset.disabled = !limits.length;
+    activeLimitCount = limits.length;
+    limitsReset.disabled = !activeLimitCount;
     for (const limit of limits) {
       const item = document.createElement('li');
       const label = document.createElement('strong');
       label.textContent = limit.path?.split(/[\\/]/).pop() || limit.id;
       label.title = limit.path || '';
       const rate = document.createElement('span');
-      rate.textContent = (limit.kbps || 0).toLocaleString()+' kbps upload';
+      rate.textContent = uploadLimitRate(limit.kbps) + ' upload';
       const button = document.createElement('button');
       button.className = 'btn';
       button.textContent = 'Reset';
@@ -3855,9 +4140,16 @@ async function resetTrafficLimits(payload) {
 }
 $('#limitsRefresh').onclick = loadLimitChoices;
 $('#limitsApplications').onclick = () => setTab('apps');
+const resetLimitsDialog = $('#resetLimitsDialog');
 limitsReset.onclick = () => {
-  if (window.confirm('Reset all upload limits created by PacketTrail?')) resetTrafficLimits({all:true});
+  if (!activeLimitCount) return;
+  $('#resetLimitsCount').textContent = 'This will remove '+activeLimitCount+' PacketTrail upload '+(activeLimitCount === 1 ? 'limit.' : 'limits.');
+  resetLimitsDialog.returnValue = 'cancel';
+  resetLimitsDialog.showModal();
 };
+resetLimitsDialog.addEventListener('close', () => {
+  if (resetLimitsDialog.returnValue === 'reset') resetTrafficLimits({all:true});
+});
 
 const rowMenu = $('#appRowMenu');
 let menuApp = null, menuAnchor = null;
@@ -3893,38 +4185,172 @@ rowMenu.onkeydown = e => {
 $('#appMenuLimit').onclick = () => { dismissAppMenu(); openTrafficLimit(menuApp.key,menuApp.name); };
 $('#appMenuManage').onclick = () => { dismissAppMenu(); setTab('tools'); showToolkit('limits'); };
 
+const processMenu = $('#processRowMenu');
+const processDialog = $('#endProcessDialog');
+let selectedProcess, processAnchor;
+function closeProcessMenu(restoreFocus = false) {
+  processMenu.hidden = true;
+  if (restoreFocus) processAnchor?.focus({preventScroll:true});
+}
+function showProcessMenu(e) {
+  if (state.status?.os !== 'windows' || state.status.capture?.backend === 'demo') return;
+  const row = e.target.closest('tr[data-key]');
+  const proc = row && tables.procs.ents.get(row.dataset.key)?.row;
+  if (!proc?.created || !Number.isInteger(proc.pid) || proc.pid <= 4) return;
+  e.preventDefault();
+  selectedProcess = proc;
+  processAnchor = row;
+  processMenu.hidden = false;
+  const rect = row.getBoundingClientRect();
+  processMenu.style.left = Math.max(8,Math.min(e.clientX || rect.left+12,innerWidth-processMenu.offsetWidth-8))+'px';
+  processMenu.style.top = Math.max(8,Math.min(e.clientY || rect.bottom,innerHeight-processMenu.offsetHeight-8))+'px';
+  $('#endProcessMenu').focus();
+}
+tables.procs.el.addEventListener('contextmenu',showProcessMenu);
+tables.procs.el.addEventListener('keydown',e => {
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) showProcessMenu(e);
+});
+document.addEventListener('pointerdown',e => {
+  if (!processMenu.hidden && !processMenu.contains(e.target)) closeProcessMenu();
+});
+window.addEventListener('resize',() => closeProcessMenu());
+processMenu.onkeydown = e => {
+  if (e.key === 'Escape') { e.stopPropagation(); closeProcessMenu(true); }
+};
+$('#endProcessMenu').onclick = () => {
+  closeProcessMenu();
+  $('#endProcessIdentity').textContent = selectedProcess.name+' (PID '+selectedProcess.pid+')';
+  processDialog.returnValue = 'cancel';
+  processDialog.showModal();
+};
+processDialog.addEventListener('close', async () => {
+  const process = selectedProcess;
+  if (processDialog.returnValue !== 'end' || !process) {
+    processAnchor?.focus({preventScroll:true});
+    return;
+  }
+  try {
+    await post('/api/system/end-process',JSON.stringify({pid:process.pid,created:process.created}),'application/json');
+    toast('End request sent for PID '+process.pid);
+    invalidate('system');
+  } catch (err) { toast(err.message); }
+});
+
 const speedRun = $('#speedRun'), speedCancel = $('#speedCancel');
+const speedMode = $('#speedMode'), speedServer = $('#speedServer');
+const speedHost = $('#speedHost'), speedPort = $('#speedPort');
+const speedHistory = [];
+function updateSpeedServer() {
+  const custom = speedServer.value === 'custom';
+  const cloudflare = speedServer.value === 'cloudflare';
+  $('#speedCustom').hidden = !custom;
+  $('#speedModeField').hidden = !cloudflare;
+  $('#speedServerAddress').hidden = custom;
+  $('#speedServerAddress').textContent = cloudflare ? 'speed.cloudflare.com' : speedServer.value + ':5201';
+  $('#speedModeNote').textContent = cloudflare
+    ? speedMode.selectedOptions[0].dataset.breakdown || 'Up to 10 seconds and 250 MB per direction.'
+    : 'iperf3 runs for 10 seconds per direction. Data use depends on your connection.';
+}
+speedMode.onchange = updateSpeedServer;
+speedServer.onchange = () => {
+  updateSpeedServer();
+  $('#speedEdge').hidden = true;
+};
+function recordSpeedResult(server, endpoint) {
+  speedHistory.unshift([server,endpoint,$('#speedDown').textContent,$('#speedUp').textContent]);
+  if (speedHistory.length > 6) speedHistory.pop();
+  const history = $('#speedHistory');
+  history.hidden = false;
+  history.innerHTML = '<h3>Recent tests</h3><div class="scroll"><table><thead><tr><th>Server</th><th>Endpoint</th><th>Download</th><th>Upload</th></tr></thead><tbody>'+
+    speedHistory.map(row => '<tr>'+row.map(value => '<td>'+esc(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
 let speedAbort;
 speedCancel.onclick = () => speedAbort?.abort();
 speedRun.onclick = async () => {
+  const iperf = speedServer.value !== 'cloudflare';
+  const custom = speedServer.value === 'custom';
+  if (custom && (!speedHost.reportValidity() || !speedPort.reportValidity())) return;
+  if (custom && !speedHost.value.trim()) { speedHost.focus(); toast('Enter an iperf3 hostname or IP address'); return; }
+  const host = speedHost.value.trim();
+  const port = speedPort.value;
+  const serverName = speedServer.selectedOptions[0].textContent;
+  $('#speedLatencyMetric').hidden = iperf;
   const status = $('#speedPhase'), progress = $('#speedProgress');
   const live = $('#speedLive'), edge = $('#speedEdge');
+  const trace = $('#speedTrace');
+  const traces = {download:[],upload:[]};
+  const stages = document.querySelectorAll('[data-speed-stage]');
+  trace.setAttribute('hidden','');
+  const lines = trace.querySelectorAll('polyline');
+  for (const line of lines) line.removeAttribute('points');
+  function setSpeedStage(phase) {
+    for (const stage of stages) {
+      if (stage.dataset.speedStage === phase) stage.setAttribute('aria-current','step');
+      else stage.removeAttribute('aria-current');
+    }
+  }
+  setSpeedStage('latency');
+  const card = $('.speed-card');
+  const reading = $('#speedReading'), arc = $('#speedArc');
+  card.dataset.phase = 'latency';
+  reading.textContent = '0';
+  arc.style.setProperty('--meter',0);
   speedAbort = new AbortController();
-  speedRun.disabled = true;
+  speedRun.disabled = speedMode.disabled = speedServer.disabled = speedHost.disabled = speedPort.disabled = true;
+  $('#speedDownTime').textContent = $('#speedUpTime').textContent = '';
   speedCancel.hidden = false;
   edge.hidden = true;
   progress.value = 0;
+  progress.removeAttribute('hidden');
   live.textContent = '';
   for (const sel of ['#speedDown','#speedUp','#speedLatency']) $(sel).textContent = '—';
   const labels = {latency:'Measuring HTTP response',download:'Downloading test data',upload:'Uploading test data',done:'Test complete'};
   function update(event) {
     if (event.phase === 'error') throw Error(event.message);
+    setSpeedStage(event.phase);
+    card.dataset.phase = event.phase;
+    const rate = event.mbps ?? (event.phase === 'done' ? event.downloadMbps : undefined);
+    if (Number.isFinite(rate)) {
+      reading.textContent = rate.toFixed(1);
+      arc.style.setProperty('--meter', Math.min(100,100*Math.log1p(rate)/Math.log1p(1000)));
+    }
+    const samples = traces[event.phase];
+    if (samples && Number.isFinite(event.mbps)) {
+      samples.push({rate:event.mbps, progress:event.duration ? Math.min(1,event.seconds/event.duration) : event.total ? event.bytes/event.total : 1});
+      if (samples.length > 80) samples.splice(1,1);
+      trace.removeAttribute('hidden');
+      const peak = Math.max(10,...Object.values(traces).flat().map(sample => sample.rate));
+      const step = 10 ** Math.floor(Math.log10(peak));
+      const max = Math.ceil(peak / step) * step;
+      $('#speedAxisMax').textContent = max + ' Mbps';
+      $('#speedAxisMid').textContent = max / 2;
+      for (const [i,values] of Object.values(traces).entries()) {
+        const points = values.length === 1 ? [{rate:0,progress:0},...values] : values;
+        lines[i].setAttribute('points',points.map(point => (500*point.progress)+','+(100-100*point.rate/max)).join(' '));
+      }
+    }
     const label = labels[event.phase] || 'Testing';
     if (status.textContent !== label) status.textContent = label;
+    if (iperf && !Number.isFinite(event.mbps) && event.phase !== 'done') progress.removeAttribute('value');
     if (event.edge) { edge.textContent = 'Edge · '+event.edge; edge.hidden = false; }
     if (Number.isFinite(event.httpMs)) $('#speedLatency').textContent = Math.round(event.httpMs)+' ms';
     if (Number.isFinite(event.downloadMbps)) $('#speedDown').textContent = event.downloadMbps.toFixed(2)+' Mbps';
     if (Number.isFinite(event.uploadMbps)) $('#speedUp').textContent = event.uploadMbps.toFixed(2)+' Mbps';
+    if (Number.isFinite(event.downloadSeconds)) $('#speedDownTime').textContent = event.downloadSeconds.toFixed(1)+' s measured';
+    if (Number.isFinite(event.uploadSeconds)) $('#speedUpTime').textContent = event.uploadSeconds.toFixed(1)+' s measured';
     if (event.phase === 'upload' && !event.bytes) progress.value = 0;
     if (event.total && event.bytes != null) {
-      progress.value = 100*event.bytes/event.total;
-      live.textContent = fmtBytes(event.bytes)+' / '+fmtBytes(event.total)+' · '+event.mbps.toFixed(1)+' Mbps';
+      progress.value = event.duration ? Math.min(100,100*event.seconds/event.duration) : 100*event.bytes/event.total;
+      live.textContent = (event.duration ? Math.min(event.seconds,event.duration).toFixed(1)+' / '+event.duration+' s' : fmtBytes(event.bytes)+' / '+fmtBytes(event.total))+' · '+event.mbps.toFixed(1)+' Mbps';
     } else live.textContent = '';
-    if (event.phase === 'done') progress.value = 100;
+    if (event.phase === 'done') {
+      progress.value = 100;
+      progress.setAttribute('hidden','');
+    }
     return event.phase === 'done';
   }
   try {
-    const response = await fetch('/api/speed-test',{method:'POST',headers:{'X-PacketTrail':'1'},signal:speedAbort.signal});
+    const response = await fetch('/api/speed-test?'+new URLSearchParams(iperf ? {mode:'sustained',server:'iperf3',host,port} : {mode:speedMode.value}),{method:'POST',headers:{'X-PacketTrail':'1'},signal:speedAbort.signal});
     if (!response.ok) throw Error((await response.json()).error || 'Could not start the speed test.');
     const reader=response.body.getReader();
     const decoder=new TextDecoder();
@@ -3940,8 +4366,9 @@ speedRun.onclick = async () => {
       }
     } finally { await reader.cancel().catch(() => {}); }
     if (!completed) throw Error('The speed test ended before results were ready.');
-  } catch (err) { status.textContent = err.name === 'AbortError' ? 'Test cancelled' : err.message; }
-  finally { speedAbort=undefined; speedRun.disabled=false; speedCancel.hidden=true; }
+    recordSpeedResult(serverName,iperf ? (host.includes(':') && !host.startsWith('[') ? '['+host+']' : host)+':'+port : 'speed.cloudflare.com'+(edge.hidden ? '' : ' ('+edge.textContent.replace('Edge · ','')+')'));
+  } catch (err) { card.dataset.phase = ''; setSpeedStage(''); status.textContent = err.name === 'AbortError' ? 'Test cancelled' : err.message; }
+  finally { speedAbort=undefined; speedRun.disabled=speedMode.disabled=speedServer.disabled=speedHost.disabled=speedPort.disabled=false; speedCancel.hidden=true; }
 };
 $('#limitClose').onclick = () => limitDialog.close();
 async function saveLimit(kbps) {
@@ -3952,6 +4379,7 @@ async function saveLimit(kbps) {
     const result = await post(url, JSON.stringify({kbps}), 'application/json');
     if (url === limitURL && limitDialog.open) showLimit(result.kbps);
     if (kitView === 'limits') loadLimitChoices();
+    else refreshUploadRules().catch(() => {});
   }
   catch (err) {
     if (url !== limitURL || !limitDialog.open) return;
@@ -3959,5 +4387,5 @@ async function saveLimit(kbps) {
     $('#limitState').textContent = err.message;
   }
 }
-$('#limitForm').onsubmit = e => { e.preventDefault(); saveLimit(Number($('#limitRate').value)); };
+$('#limitForm').onsubmit = e => { e.preventDefault(); saveLimit(Math.round(limitRate.valueAsNumber * unitMultiplier)); };
 $('#limitRemove').onclick = () => saveLimit(0);

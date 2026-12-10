@@ -106,6 +106,7 @@ type TCP struct {
 type Proc struct {
 	DesktopApp bool    `json:"desktopApp,omitempty"`
 	PID        int     `json:"pid"`
+	Created    uint64  `json:"created,string,omitempty"`
 	Name       string  `json:"name"`
 	Path       string  `json:"path,omitempty"`
 	CPU        float64 `json:"cpu"` // % of the whole machine

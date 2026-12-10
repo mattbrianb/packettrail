@@ -19,7 +19,7 @@ import (
 )
 
 var limitMu sync.Mutex
-var limitID = regexp.MustCompile("^PacketTrailPreview-[0-9a-f]{26}$")
+var limitID = regexp.MustCompile("(?i)^PacketTrailPreview-[0-9a-f]{26}$")
 
 func (s *Server) registerTrafficLimits(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/traffic-limit", s.trafficLimit)

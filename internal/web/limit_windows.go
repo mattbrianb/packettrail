@@ -17,13 +17,13 @@ func applyUploadLimit(ctx context.Context, action, name, path string, bits uint6
 
 	script := "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)\n" +
 		"$n=$env:PACKETTRAIL_QOS_NAME\n" +
-		"$policy=Get-NetQosPolicy -PolicyStore ActiveStore | Where-Object Name -CEQ $n\n" +
+		"$policy=Get-NetQosPolicy -PolicyStore ActiveStore | Where-Object Name -EQ $n\n" +
 		"if ($env:PACKETTRAIL_QOS_ACTION -eq 'set') {\n" +
 		"$rate=[UInt64]$env:PACKETTRAIL_QOS_RATE\n" +
 		"if ($rate -eq 0) { if ($policy) { Remove-NetQosPolicy -Name $n -PolicyStore ActiveStore -Confirm:$false } }\n" +
 		"elseif ($policy) { Set-NetQosPolicy -Name $n -PolicyStore ActiveStore -ThrottleRateActionBitsPerSecond $rate }\n" +
-		"else { New-NetQosPolicy -Name $n -PolicyStore ActiveStore -AppPathNameMatchCondition $env:PACKETTRAIL_QOS_EXE -ThrottleRateActionBitsPerSecond $rate | Out-Null }\n" +
-		"$policy=Get-NetQosPolicy -PolicyStore ActiveStore | Where-Object Name -CEQ $n\n" +
+		"else { try { New-NetQosPolicy -Name $n -PolicyStore ActiveStore -AppPathNameMatchCondition $env:PACKETTRAIL_QOS_EXE -ThrottleRateActionBitsPerSecond $rate | Out-Null } catch { if ($_.Exception.Message -notmatch 'already exists' -and $_.Exception.NativeErrorCode -ne 'AlreadyExists') { throw }; Set-NetQosPolicy -Name $n -PolicyStore ActiveStore -ThrottleRateActionBitsPerSecond $rate } }\n" +
+		"$policy=Get-NetQosPolicy -PolicyStore ActiveStore | Where-Object Name -EQ $n\n" +
 		"}\n" +
 		"if ($policy) { [Console]::WriteLine([UInt64]$policy.ThrottleRateAction) } else { [Console]::WriteLine(0) }"
 	output, err := runQoS(ctx, script, action, name, path, bits)
@@ -48,7 +48,8 @@ func runQoS(ctx context.Context, script, action, name, path string, bits uint64)
 		return nil, ctx.Err()
 	}
 	if err != nil {
-		message := strings.TrimSpace(string(output))
+		message, _, _ := strings.Cut(strings.TrimSpace(string(output)), "\n")
+		message = strings.TrimSpace(message)
 		if len(message) > 420 {
 			message = message[:420]
 		}
@@ -59,8 +60,8 @@ func runQoS(ctx context.Context, script, action, name, path string, bits uint64)
 
 func previewLimits(ctx context.Context, action, id string) ([]byte, error) {
 	script := "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)\n" +
-		"$policies=Get-NetQosPolicy -PolicyStore ActiveStore | Where-Object {$_.Name -cmatch '^PacketTrailPreview-[0-9a-f]{26}$'}\n" +
-		"if ($env:PACKETTRAIL_QOS_ACTION -eq 'reset') { foreach ($p in $policies) { if (!$env:PACKETTRAIL_QOS_NAME -or $p.Name -ceq $env:PACKETTRAIL_QOS_NAME) { Remove-NetQosPolicy -Name $p.Name -PolicyStore ActiveStore -Confirm:$false } } }\n" +
+		"$policies=Get-NetQosPolicy -PolicyStore ActiveStore | Where-Object {$_.Name -match '^PacketTrailPreview-[0-9a-f]{26}$'}\n" +
+		"if ($env:PACKETTRAIL_QOS_ACTION -eq 'reset') { foreach ($p in $policies) { if (!$env:PACKETTRAIL_QOS_NAME -or $p.Name -eq $env:PACKETTRAIL_QOS_NAME) { Remove-NetQosPolicy -Name $p.Name -PolicyStore ActiveStore -Confirm:$false } } }\n" +
 		"else { $items=@($policies | ForEach-Object { @{ id=$_.Name; path=[string]$_.AppPathNameMatchCondition; kbps=[UInt64]($_.ThrottleRateAction/1000) } }); ConvertTo-Json -InputObject $items -Compress }"
 	return runQoS(ctx, script, action, id, "", 0)
 }
