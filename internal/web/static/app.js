@@ -3794,7 +3794,7 @@ const toolGuides = {
   mtr: ['Enter a destination and select Run MTR.', 'Wait for several rounds. Compare loss and latency across hops; check whether they also affect the final destination.'],
   trace: ['Enter an IP address or hostname and select Trace route.', 'Read the hops in order. The Map view shows estimated locations when available.'],
   tcp: ['Enter a hostname or IP and choose a port (1–65535). A pasted host:port address fills the Port field.', 'Select Run TCP ping. If the port accepts a connection, PacketTrail measures round-trip time. If it cannot connect, the test stops and shows why.'],
-  globalping: ['Choose a test type, then enter its target.', 'Add locations using the presets or search the online directory. Remove them from the selected list.', 'Choose up to 10 remote probes across your selected locations. Ping also runs from This PC.'],
+  globalping: ['Choose a test type, then enter its target.', 'Add locations using the presets or search the online directory. Remove them from the selected list.', 'Choose up to 10 remote probes across your selected locations. Ping, DNS and HTTPS also run from this PC.'],
   speed: ['Choose a server, then select Run speed test.', 'Watch the download and upload phases, or cancel at any time.'],
   limits: ['In Applications, right-click an app and select Set upload limit.', 'Enter a rate and unit. Return here to see the limits PacketTrail created and reset them individually or together.']
 };
@@ -3893,7 +3893,7 @@ function renderProbeChoices() {
   $('#probeDirectoryStatus').textContent = directoryState === 'loading' ? 'Checking probe availability…'
     : directoryState === 'unavailable' ? 'Live availability unavailable. You can still use presets.'
     : query && !matches.length ? 'No matching city or country with known probes.' : '';
-  $('#probeActionStatus').textContent = invalid ? 'Increase the remote probe count or remove a location.' : globalMethod === 'ping' ? 'This PC + '+total+' remote '+(total === 1 ? 'probe' : 'probes') : '';
+  $('#probeActionStatus').textContent = invalid ? 'Increase the remote probe count or remove a location.' : ['ping','dns','http'].includes(globalMethod) ? 'This PC + '+total+' remote '+(total === 1 ? 'probe' : 'probes') : '';
   const available = $('#probeChoices');
   available.replaceChildren();
   for (const place of matches) {
@@ -3985,12 +3985,13 @@ $('#compareForm').onsubmit = async e => {
     const results = response.remote || [];
     const tally = document.createElement('p');
     tally.className = 'row-note';
-    const localLabel = response.kind === 'ping' ? 'This PC + ' : '';
+    const localLabel = response.local ? 'This PC + ' : '';
     tally.textContent = localLabel+results.length+' of '+response.requested+' requested remote probes'+
       (results.length < response.requested ? ' · Globalping returned fewer results for the selected locations.' : '');
     out.append(tally);
     if (response.kind === 'ping') renderPingComparison(out,response);
-    for (const {probe,result} of results) {
+    const entries = response.local && response.kind !== 'ping' ? [{probe:{city:'This PC'},result:response.local}, ...results] : results;
+    for (const {probe,result} of entries) {
       const item = document.createElement('details');
       item.className = 'probe-result';
       const heading = document.createElement('summary');

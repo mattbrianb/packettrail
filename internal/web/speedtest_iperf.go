@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -22,6 +24,14 @@ type iperfMeasurement struct {
 func (s *Server) runIperfSpeedTest(ctx context.Context, host string, port int, send func(map[string]any)) {
 	fail := func(message string) { send(map[string]any{"phase": "error", "message": message}) }
 	path := s.opts.Iperf3Path
+	if path == "" && runtime.GOOS == "windows" {
+		if exe, err := os.Executable(); err == nil {
+			bundled := filepath.Join(filepath.Dir(exe), "tools", "iperf3", "iperf3.exe")
+			if info, err := os.Stat(bundled); err == nil && info.Mode().IsRegular() {
+				path = bundled
+			}
+		}
+	}
 	if path == "" {
 		var err error
 		path, err = exec.LookPath("iperf3")

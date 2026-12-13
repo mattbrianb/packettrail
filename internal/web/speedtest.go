@@ -67,6 +67,16 @@ func speedTransfer(ctx context.Context, phase, method, path string, payload []by
 		return 0, 0, "", err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusTooManyRequests {
+		retry := res.Header.Get("Retry-After")
+		if seconds, err := strconv.Atoi(retry); err == nil && seconds > 0 {
+			return 0, 0, "", fmt.Errorf("Cloudflare is rate-limiting speed tests. Try again in %d seconds", seconds)
+		}
+		if until, err := http.ParseTime(retry); err == nil && time.Until(until) > 0 {
+			return 0, 0, "", fmt.Errorf("Cloudflare is rate-limiting speed tests. Try again in %d seconds", int(time.Until(until).Seconds())+1)
+		}
+		return 0, 0, "", fmt.Errorf("Cloudflare is rate-limiting speed tests. Wait a minute before trying again")
+	}
 	if res.StatusCode != http.StatusOK {
 		return 0, 0, "", fmt.Errorf("Cloudflare returned HTTP %d", res.StatusCode)
 	}
@@ -109,6 +119,61 @@ func (r speedPhaseResult) mbps() float64 {
 }
 
 func runSpeedTransfer(ctx context.Context, phase string, limit int64, sustained bool, update speedUpdate) (speedPhaseResult, error) {
+	if !sustained {
+		return runSpeedStream(ctx, phase, limit, false, update)
+	}
+	const streams = 2
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	start := time.Now()
+	var mu sync.Mutex
+	var progress [streams]int64
+	var lastUpdate time.Time
+	type outcome struct {
+		result   speedPhaseResult
+		err      error
+		finished time.Time
+	}
+	completed := make(chan outcome, streams)
+	for i := 0; i < streams; i++ {
+		go func(index int) {
+			report := func(_ string, n, _ int64, _ time.Duration) {
+				mu.Lock()
+				defer mu.Unlock()
+				progress[index] = n
+				now := time.Now()
+				if now.Sub(lastUpdate) < 100*time.Millisecond {
+					return
+				}
+				lastUpdate = now
+				var sum int64
+				for _, n := range progress {
+					sum += n
+				}
+				update(phase, sum, limit, now.Sub(start))
+			}
+			result, err := runSpeedStream(ctx, phase, limit/streams, true, report)
+			completed <- outcome{result, err, time.Now()}
+		}(i)
+	}
+	var total speedPhaseResult
+	var firstErr error
+	for i := 0; i < streams; i++ {
+		stream := <-completed
+		if stream.err != nil && firstErr == nil {
+			firstErr = stream.err
+			cancel()
+		}
+		total.bytes += stream.result.bytes
+		total.elapsed = max(total.elapsed, stream.finished.Sub(start))
+		if stream.result.edge != "" {
+			total.edge = stream.result.edge
+		}
+	}
+	return total, firstErr
+}
+
+func runSpeedStream(ctx context.Context, phase string, limit int64, sustained bool, update speedUpdate) (speedPhaseResult, error) {
 	if sustained {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, sustainedSpeedTime)
@@ -123,7 +188,7 @@ func runSpeedTransfer(ctx context.Context, phase string, limit int64, sustained 
 	}
 	chunk := maxChunk
 	if sustained {
-		chunk = 4_000_000
+		chunk = maxChunk
 	}
 	var result speedPhaseResult
 	for ctx.Err() == nil && result.bytes < limit {
@@ -165,7 +230,7 @@ func runSpeedTransfer(ctx context.Context, phase string, limit int64, sustained 
 			return result, fmt.Errorf("expected %d transferred bytes, got %d", size, n)
 		}
 		if sustained && elapsed > 0 {
-			nextWindow := min(time.Second, max(150*time.Millisecond, (sustainedSpeedTime-time.Since(start))*3/4))
+			nextWindow := min(4*time.Second, max(150*time.Millisecond, (sustainedSpeedTime-time.Since(start))*3/4))
 			chunk = int64(min(float64(maxChunk), max(128_000, float64(size)*float64(nextWindow)/float64(elapsed))))
 		}
 	}

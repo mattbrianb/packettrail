@@ -189,7 +189,8 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "http":
-		if !publicDNSName.MatchString(target) || !comparisonTarget(ctx, target).IsValid() {
+		addr = comparisonTarget(ctx, target)
+		if !publicDNSName.MatchString(target) || !addr.IsValid() {
 			writeErr(w, 400, "Enter a public hostname for the HTTPS test.")
 			return
 		}
@@ -216,7 +217,7 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 502, "Globalping returned an invalid measurement ID.")
 		return
 	}
-	local := make(chan []float64, 1)
+	local := make(chan any, 1)
 	if kind == "ping" {
 		go func() {
 			probe := tools.PingProbe(tools.Echo, addr)
@@ -226,6 +227,8 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 			}
 			local <- samples
 		}()
+	} else if kind == "dns" || kind == "http" {
+		go func() { local <- localComparison(ctx, kind, target, in.Record, in.Path, addr) }()
 	} else {
 		local <- nil
 	}

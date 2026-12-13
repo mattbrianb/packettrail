@@ -5,7 +5,7 @@
 # published, and added to the release and its SHA256SUMS.txt there.
 #   .\release.ps1              # test, build and package
 #   .\release.ps1 -SkipBuild   # package what is already in .\dist
-param([string]$Version = "1.6.2", [switch]$SkipBuild)
+param([string]$Version = "1.6.3", [switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 Push-Location $root
@@ -36,6 +36,7 @@ try {
     $stage = Join-Path $out 'packettrail-windows-x64'
     New-Item -ItemType Directory -Force $stage | Out-Null
     Copy-Item dist\packettrail.exe, README.md, LICENSE, $notices $stage
+    & ./scripts/stage-iperf3.ps1 -Stage $stage
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath (Join-Path $out 'packettrail-windows-x64.zip') -CompressionLevel Optimal
     # The installer carries GeoIP seed files into stable per-user storage.
     # Existing databases are preserved by packaging/packettrail.iss.
