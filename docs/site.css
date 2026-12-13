@@ -233,8 +233,23 @@ html[data-os="windows"] [data-not-for="windows"], html[data-os="macos"] [data-no
 html:not([data-arch="arm64"]) [data-arch-for="arm64"], html[data-arch="arm64"] [data-arch-for="x64"] { display: none !important; }
 /* a command to paste, with its Copy button */
 .cmd { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 6px 6px 6px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--bg-2); }
-.cmd code { flex: 1; min-width: 0; padding: 0; background: none; font-size: 0.92rem; overflow-wrap: anywhere; }
-.cmd .btn { flex: none; min-width: 5.4em; justify-content: center; padding: 9px 16px; border: 0; font-family: inherit; font-size: 0.95rem; cursor: pointer; }
+.cmd code { white-space: pre-wrap; flex: 1; min-width: 0; padding: 0; background: none; font-size: 0.92rem; overflow-wrap: anywhere; }
+.copy-button {
+  flex: none;
+  min-inline-size: 4.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: 600 0.75rem/1.35 inherit;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.copy-button:hover { background: var(--fill-strong); color: var(--text); }
 .panel li pre { margin: 8px 0 4px; }
 
 /* support */
@@ -321,5 +336,5 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
 /* Keep multiline commands intact when wrapping or copying. */
 .cmd-block { align-items: flex-start; margin: 8px 0 12px; }
 .cmd-block code { white-space: pre-wrap; padding: 6px 0; }
-.cmd-inline { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
-.cmd-inline .btn { padding: 2px 7px; border: 0; font: inherit; font-size: 0.75em; cursor: pointer; }
+.cmd-inline { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; flex-wrap: wrap; }
+.cmd-inline .copy-button { padding: 1px 4px; border-color: transparent; font-size: 0.7rem; }

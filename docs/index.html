@@ -15,7 +15,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=copy-controls">
 <script src="os.js"></script>
 <script>try { var v = new URLSearchParams(location.search).get('view') || localStorage.getItem('pt.view'); if (v === 'engineer') document.documentElement.dataset.reg = 'eng'; } catch (e) {}</script>
 <script type="module" src="site.js"></script>
@@ -311,7 +311,7 @@
           <h2>Download PacketTrail</h2>
           <p data-for="windows">Windows 10 or 11 · 64-bit. Close PacketTrail before a manual reinstall.</p>
           <p data-for="macos">Free and open source. One line in Terminal puts PacketTrail in Applications and opens it, subject to your Mac’s security settings.</p>
-          <p data-for="linux">Free, portable and open source. Extract it anywhere and run <span class="cmd-inline"><code id="inline-command-0">./packettrail</code><button type="button" class="btn primary" data-copy="inline-command-0" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. Nothing to install.</p>
+          <p data-for="linux">Free, portable and open source. Extract it anywhere and run <span class="cmd-inline"><code id="inline-command-0">./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-0" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. Nothing to install.</p>
         </div>
         <div class="dl-main" data-for="windows">
           <a class="btn primary big" href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-windows-x64-setup.exe">
@@ -322,7 +322,7 @@
           <details><summary>Download with PowerShell</summary>
           <div class="cmd">
             <code id="win-curl">curl.exe -fL --retry 3 -O https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-windows-x64-setup.exe</code>
-            <button type="button" class="btn primary" data-copy="win-curl" aria-live="polite">Copy</button>
+            <button type="button" class="copy-button" data-copy="win-curl" aria-live="polite">Copy</button>
           </div>
           <span class="fine">PowerShell command for a direct download. Check its SHA-256 below before running it. Security software and device policy may still block the file.</span>
           </details>
@@ -331,7 +331,7 @@
         <div class="dl-main" data-for="macos">
           <div class="cmd">
             <code id="mac-cmd">curl -fsSL https://mattbrianb.github.io/packettrail/install.sh | bash</code>
-            <button type="button" class="btn primary" data-copy="mac-cmd" aria-live="polite">Copy</button>
+            <button type="button" class="copy-button" data-copy="mac-cmd" aria-live="polite">Copy</button>
           </div>
           <span class="fine">Version 1.0.0 · paste into Terminal · or the zip for <a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-macos-arm64.zip">Apple silicon</a> or <a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-macos-x64.zip">Intel</a></span>
           <span class="fine">The installer prints where PacketTrail.app is installed. Its ZIP download is temporary and removed after installation.</span>
@@ -347,8 +347,8 @@
           </a>
           <span class="fine" data-arch-for="x64">Version 1.0.0 · tar.gz · about 6 MB · on ARM? Get the <a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-arm64.tar.gz">ARM64 build</a></span>
           <span class="fine" data-arch-for="arm64">Version 1.0.0 · tar.gz · about 5.5 MB · on Intel or AMD? Get the <a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-x64.tar.gz">x64 build</a></span>
-          <div class="cmd" data-arch-for="x64"><code id="linux-x64-curl">curl -fL --retry 3 -O https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-x64.tar.gz</code><button type="button" class="btn primary" data-copy="linux-x64-curl" aria-live="polite">Copy</button></div>
-          <div class="cmd" data-arch-for="arm64"><code id="linux-arm64-curl">curl -fL --retry 3 -O https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-arm64.tar.gz</code><button type="button" class="btn primary" data-copy="linux-arm64-curl" aria-live="polite">Copy</button></div>
+          <div class="cmd" data-arch-for="x64"><code id="linux-x64-curl">curl -fL --retry 3 -O https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-x64.tar.gz</code><button type="button" class="copy-button" data-copy="linux-x64-curl" aria-live="polite">Copy</button></div>
+          <div class="cmd" data-arch-for="arm64"><code id="linux-arm64-curl">curl -fL --retry 3 -O https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-arm64.tar.gz</code><button type="button" class="copy-button" data-copy="linux-arm64-curl" aria-live="polite">Copy</button></div>
         </div>
       </div>
 
@@ -368,14 +368,14 @@
           <ol>
             <li>Extract it and go into the folder:
               <div class="cmd cmd-block" data-arch-for="x64"><code id="linux-unpack-x64">tar xzf packettrail-linux-x64.tar.gz
-cd packettrail-linux-x64</code><button type="button" class="btn primary" data-copy="linux-unpack-x64" aria-live="polite">Copy</button></div>
+cd packettrail-linux-x64</code><button type="button" class="copy-button" data-copy="linux-unpack-x64" aria-live="polite">Copy</button></div>
               <div class="cmd cmd-block" data-arch-for="arm64"><code id="linux-unpack-arm64">tar xzf packettrail-linux-arm64.tar.gz
-cd packettrail-linux-arm64</code><button type="button" class="btn primary" data-copy="linux-unpack-arm64" aria-live="polite">Copy</button></div>
+cd packettrail-linux-arm64</code><button type="button" class="copy-button" data-copy="linux-unpack-arm64" aria-live="polite">Copy</button></div>
             </li>
-            <li>Run <span class="cmd-inline"><code id="inline-command-1">./packettrail --install</code><button type="button" class="btn primary" data-copy="inline-command-1" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add PacketTrail to your apps menu, or start it with <span class="cmd-inline"><code id="inline-command-2">./packettrail</code><button type="button" class="btn primary" data-copy="inline-command-2" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. The app window needs WebKitGTK 4.1, which most desktops have; without it PacketTrail opens in your browser.</li>
+            <li>Run <span class="cmd-inline"><code id="inline-command-1">./packettrail --install</code><button type="button" class="copy-button" data-copy="inline-command-1" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add PacketTrail to your apps menu, or start it with <span class="cmd-inline"><code id="inline-command-2">./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-2" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. The app window needs WebKitGTK 4.1, which most desktops have; without it PacketTrail opens in your browser.</li>
             <li><span class="swap">
-              <span data-v="plain">Start it with <span class="cmd-inline"><code id="inline-command-3">sudo ./packettrail</code><button type="button" class="btn primary" data-copy="inline-command-3" aria-label="Copy sudo ./packettrail" aria-live="polite">Copy</button></span> to see every app on the computer. Without <code>sudo</code> you see your own apps.</span>
-              <span data-v="eng"><span class="cmd-inline"><code id="inline-command-4">sudo ./packettrail</code><button type="button" class="btn primary" data-copy="inline-command-4" aria-label="Copy sudo ./packettrail" aria-live="polite">Copy</button></span> gives full capture: all processes, UDP and DNS names. Without root it's TCP only, for your own processes.</span>
+              <span data-v="plain">Start it with <span class="cmd-inline"><code id="inline-command-3">sudo ./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-3" aria-label="Copy sudo ./packettrail" aria-live="polite">Copy</button></span> to see every app on the computer. Without <code>sudo</code> you see your own apps.</span>
+              <span data-v="eng"><span class="cmd-inline"><code id="inline-command-4">sudo ./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-4" aria-label="Copy sudo ./packettrail" aria-live="polite">Copy</button></span> gives full capture: all processes, UDP and DNS names. Without root it's TCP only, for your own processes.</span>
             </span></li>
           </ol>
         </div>
@@ -394,9 +394,9 @@ cd packettrail-linux-arm64</code><button type="button" class="btn primary" data-
           <details><summary>Verify the download checksum</summary>
           <p>Every release lists SHA-256 checksums in <a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a>. <span data-for="windows">In PowerShell:</span><span data-for="macos">The Terminal command checks it for you. For a zip:</span><span data-for="linux">In a terminal:</span></p>
           <div class="cmd cmd-block" data-for="windows"><code id="windows-checksum">curl.exe -fL -o SHA256SUMS.txt https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/SHA256SUMS.txt
-Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button type="button" class="btn primary" data-copy="windows-checksum" aria-live="polite">Copy</button></div>
-          <div class="cmd cmd-block" data-for="macos"><code id="macos-checksum">shasum -a 256 packettrail-macos-*.zip</code><button type="button" class="btn primary" data-copy="macos-checksum" aria-live="polite">Copy</button></div>
-          <div class="cmd cmd-block" data-for="linux"><code id="linux-checksum">sha256sum packettrail-linux-*.tar.gz</code><button type="button" class="btn primary" data-copy="linux-checksum" aria-live="polite">Copy</button></div>
+Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button type="button" class="copy-button" data-copy="windows-checksum" aria-live="polite">Copy</button></div>
+          <div class="cmd cmd-block" data-for="macos"><code id="macos-checksum">shasum -a 256 packettrail-macos-*.zip</code><button type="button" class="copy-button" data-copy="macos-checksum" aria-live="polite">Copy</button></div>
+          <div class="cmd cmd-block" data-for="linux"><code id="linux-checksum">sha256sum packettrail-linux-*.tar.gz</code><button type="button" class="copy-button" data-copy="linux-checksum" aria-live="polite">Copy</button></div>
           <p class="fine">Read the <a href="https://github.com/mattbrianb/packettrail/releases/tag/v1.0.0">v1.0.0 release notes on GitHub</a>.</p></details>
         </div>
         </div>
@@ -412,8 +412,8 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
           </ul>
           <p class="fine" data-not-for="windows"><b>Windows:</b> run the installer and launch PacketTrail from the Start menu. Choose <b>Yes</b> at the administrator prompt for full capture.</p>
           <p class="fine" data-not-for="macos"><b>macOS:</b> paste this into Terminal instead of downloading a zip. It puts PacketTrail in Applications, and it opens without the security prompt a browser download gets.</p>
-          <div class="cmd cmd-block" data-not-for="macos"><code id="macos-install-other">curl -fsSL https://mattbrianb.github.io/packettrail/install.sh | bash</code><button type="button" class="btn primary" data-copy="macos-install-other" aria-live="polite">Copy</button></div>
-          <p class="fine" data-not-for="linux"><b>Linux:</b> run <span class="cmd-inline"><code id="inline-command-5">./packettrail --install</code><button type="button" class="btn primary" data-copy="inline-command-5" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add it to your apps menu. The app window needs WebKitGTK 4.1; run with <code>sudo</code> for full detail.</p>
+          <div class="cmd cmd-block" data-not-for="macos"><code id="macos-install-other">curl -fsSL https://mattbrianb.github.io/packettrail/install.sh | bash</code><button type="button" class="copy-button" data-copy="macos-install-other" aria-live="polite">Copy</button></div>
+          <p class="fine" data-not-for="linux"><b>Linux:</b> run <span class="cmd-inline"><code id="inline-command-5">./packettrail --install</code><button type="button" class="copy-button" data-copy="inline-command-5" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add it to your apps menu. The app window needs WebKitGTK 4.1; run with <code>sudo</code> for full detail.</p>
         </div>
       </div>
     </div>
