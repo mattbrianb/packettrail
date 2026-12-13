@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.6.3"
+  #define AppVersion "1.0.0"
 #endif
 #ifndef SourceDir
   #error SourceDir must point to the staged Windows files
