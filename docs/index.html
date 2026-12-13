@@ -427,7 +427,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
       <li>Monitor live traffic by application, IP address and network, and export results to CSV.</li>
       <li>Run network diagnostics and compare local DNS and HTTPS results with Globalping probes.</li>
       <li>Measure throughput with Cloudflare or a custom iperf3 server. Windows downloads include iperf3.</li>
-      <li>The sustained Cloudflare download uses one request of up to 50 MB to reduce failures. If Cloudflare rejects the download, PacketTrail still measures upload.</li>
+      <li>Cloudflare speed tests default to sampled throughput and report the 90th percentile across seven transfers each way. Sustained mode remains available for measuring average throughput.</li>
       <li>Manage processes and upload limits on Windows.</li>
     </ul>
   </details>

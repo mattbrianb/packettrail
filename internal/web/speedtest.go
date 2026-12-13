@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -116,9 +117,17 @@ type speedPhaseResult struct {
 	bytes   int64
 	elapsed time.Duration
 	edge    string
+	samples []float64
 }
 
 func (r speedPhaseResult) mbps() float64 {
+	if len(r.samples) > 0 {
+		slices.Sort(r.samples)
+		index := float64(len(r.samples)-1) * 0.9
+		lower := int(index)
+		fraction := index - float64(lower)
+		return r.samples[lower] + fraction*(r.samples[min(lower+1, len(r.samples)-1)]-r.samples[lower])
+	}
 	if r.elapsed <= 0 {
 		return 0
 	}
@@ -264,6 +273,48 @@ func runSpeedStream(ctx context.Context, phase string, limit int64, sustained bo
 	return result, nil
 }
 
+func runSampledSpeedTransfer(ctx context.Context, phase string, update speedUpdate) (speedPhaseResult, error) {
+	const small = 1_000_000
+	large := int64(10_000_000)
+	if phase == "upload" {
+		large = speedUploadBytes
+	}
+	sizes := []int64{small, small, small, small, large, large, large}
+	limit := 4*small + 3*large
+	var payload []byte
+	if phase == "upload" {
+		payload = make([]byte, large)
+	}
+	start := time.Now()
+	var result speedPhaseResult
+	for _, size := range sizes {
+		method, path := http.MethodGet, fmt.Sprintf("/__down?bytes=%d", size)
+		expect := size
+		var body []byte
+		if phase == "upload" {
+			method, path, expect = http.MethodPost, "/__up", 0
+			body = payload[:size]
+		}
+		report := func(_ string, n, _ int64, _ time.Duration) {
+			update(phase, result.bytes+n, limit, time.Since(start))
+		}
+		n, elapsed, edge, err := speedTransfer(ctx, phase, method, path, body, expect, report)
+		if err != nil {
+			return result, err
+		}
+		if phase == "upload" {
+			n = size
+		}
+		if n != size || elapsed <= 0 {
+			return result, fmt.Errorf("incomplete throughput sample")
+		}
+		result.samples = append(result.samples, float64(n)*8/1e6/elapsed.Seconds())
+		result.bytes += n
+		result.elapsed += elapsed
+		result.edge = edge
+	}
+	return result, nil
+}
 func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	mode := query.Get("mode")
@@ -296,7 +347,7 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 	sustained := mode == "sustained"
 	downloadBytes, uploadBytes := int64(speedDownloadBytes), int64(speedUploadBytes)
 	switch mode {
-	case "", "quick", "28":
+	case "", "quick", "28", "sampled":
 	case "7":
 		downloadBytes, uploadBytes = 5_000_000, 2_000_000
 	case "70":
@@ -361,7 +412,13 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	send(map[string]any{"phase": "download", "edge": edge, "httpMs": float64(latency.Microseconds()) / 1000})
-	down, err := runSpeedTransfer(ctx, "download", downloadBytes, sustained, update)
+	runPhase := func(phase string, limit int64) (speedPhaseResult, error) {
+		if mode == "sampled" {
+			return runSampledSpeedTransfer(ctx, phase, update)
+		}
+		return runSpeedTransfer(ctx, phase, limit, sustained, update)
+	}
+	down, err := runPhase("download", downloadBytes)
 	downloadRejected := errors.Is(err, errSpeedForbidden)
 	if err != nil && (!downloadRejected || ctx.Err() != nil) {
 		fail("Download test did not complete: " + err.Error())
@@ -372,7 +429,7 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 	} else {
 		send(map[string]any{"phase": "upload", "edge": down.edge, "downloadMbps": down.mbps(), "downloadSeconds": down.elapsed.Seconds()})
 	}
-	up, err := runSpeedTransfer(ctx, "upload", uploadBytes, sustained, update)
+	up, err := runPhase("upload", uploadBytes)
 	if err != nil {
 		message := "Upload test did not complete: " + err.Error()
 		if downloadRejected {

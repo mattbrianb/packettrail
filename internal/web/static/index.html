@@ -355,6 +355,7 @@
           <label class="tool-run-field">Port <input class="field" id="speedPort" type="number" value="5201" min="1" max="65535" required></label>
         </div>
         <label class="tool-run-field" id="speedModeField">Test mode <select class="field" id="speedMode">
+          <option value="sampled" data-breakdown="Runs seven transfers each way (62 MB total) and reports the 90th percentile.">Sampled throughput (90th percentile)</option>
           <option value="sustained">Sustained (10 s each way)</option>
           <optgroup label="Fixed transfer sizes">
             <option value="7" data-breakdown="5 MB download + 2 MB upload">7 MB</option>
@@ -364,7 +365,7 @@
             <option value="280" data-breakdown="200 MB download + 80 MB upload">280 MB</option>
           </optgroup>
         </select></label>
-        <p class="row-note" id="speedModeNote">Up to 10 seconds and 250 MB per direction.</p>
+        <p class="row-note" id="speedModeNote">Runs seven transfers each way (62 MB total) and reports the 90th percentile.</p>
         <div class="speed-card" aria-labelledby="speedPhase">
           <ol class="speed-stages" aria-label="Speed test phases"><li data-speed-stage="latency">Connecting</li><li data-speed-stage="download">Download</li><li data-speed-stage="upload">Upload</li><li data-speed-stage="done">Results</li></ol><div class="speed-line"><strong id="speedPhase" role="status">Ready to test</strong><span id="speedLive"></span></div><div class="speed-instrument" aria-hidden="true"><svg viewBox="0 0 220 130"><path class="speed-arc-base" pathLength="100" d="M 18 112 A 92 92 0 0 1 202 112"/><path id="speedArc" pathLength="100" d="M 18 112 A 92 92 0 0 1 202 112"/></svg><div><strong id="speedReading">0</strong><span>Mbps</span></div></div>
           <div id="speedTrace" hidden aria-label="Download and upload throughput on a shared Mbps scale">

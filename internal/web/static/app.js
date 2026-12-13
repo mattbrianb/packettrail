@@ -4370,7 +4370,7 @@ speedRun.onclick = async () => {
       }
     } finally { await reader.cancel().catch(() => {}); }
     if (!completed) throw Error('The speed test ended before results were ready.');
-    recordSpeedResult(serverName,iperf ? (host.includes(':') && !host.startsWith('[') ? '['+host+']' : host)+':'+port : 'speed.cloudflare.com'+(edge.hidden ? '' : ' ('+edge.textContent.replace('Edge · ','')+')'));
+    recordSpeedResult(!iperf && speedMode.value === 'sampled' ? serverName+' · 90th percentile' : serverName,iperf ? (host.includes(':') && !host.startsWith('[') ? '['+host+']' : host)+':'+port : 'speed.cloudflare.com'+(edge.hidden ? '' : ' ('+edge.textContent.replace('Edge · ','')+')'));
   } catch (err) { card.dataset.phase = ''; setSpeedStage(''); status.textContent = err.name === 'AbortError' ? 'Test cancelled' : err.message; }
   finally { speedAbort=undefined; speedRun.disabled=speedMode.disabled=speedServer.disabled=speedHost.disabled=speedPort.disabled=false; speedCancel.hidden=true; }
 };
