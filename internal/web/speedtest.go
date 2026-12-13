@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -19,6 +20,9 @@ const speedDownloadBytes = 20_000_000
 const speedUploadBytes = 8_000_000
 const sustainedSpeedTime = 10 * time.Second
 const sustainedSpeedBytes = 250_000_000
+const sustainedDownloadBytes = 50_000_000
+
+var errSpeedForbidden = errors.New("Cloudflare rejected the request (HTTP 403)")
 
 var speedSlot = make(chan struct{}, 1)
 
@@ -77,6 +81,9 @@ func speedTransfer(ctx context.Context, phase, method, path string, payload []by
 		}
 		return 0, 0, "", fmt.Errorf("Cloudflare is rate-limiting speed tests. Wait a minute before trying again")
 	}
+	if res.StatusCode == http.StatusForbidden {
+		return 0, 0, "", errSpeedForbidden
+	}
 	if res.StatusCode != http.StatusOK {
 		return 0, 0, "", fmt.Errorf("Cloudflare returned HTTP %d", res.StatusCode)
 	}
@@ -121,6 +128,20 @@ func (r speedPhaseResult) mbps() float64 {
 func runSpeedTransfer(ctx context.Context, phase string, limit int64, sustained bool, update speedUpdate) (speedPhaseResult, error) {
 	if !sustained {
 		return runSpeedStream(ctx, phase, limit, false, update)
+	}
+	if phase == "download" {
+		// One request avoids restarting the download repeatedly during the timed phase.
+		downloadCtx, cancel := context.WithTimeout(ctx, sustainedSpeedTime)
+		defer cancel()
+		n, elapsed, edge, err := speedTransfer(downloadCtx, phase, http.MethodGet, fmt.Sprintf("/__down?bytes=%d", limit), nil, limit, update)
+		result := speedPhaseResult{bytes: n, elapsed: elapsed, edge: edge}
+		if ctx.Err() == nil && errors.Is(downloadCtx.Err(), context.DeadlineExceeded) && n > 0 && errors.Is(err, context.DeadlineExceeded) {
+			return result, nil
+		}
+		if err == nil && n != limit {
+			err = fmt.Errorf("expected %d transferred bytes, got %d", limit, n)
+		}
+		return result, err
 	}
 	const streams = 2
 	ctx, cancel := context.WithCancel(ctx)
@@ -285,7 +306,7 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 	case "280":
 		downloadBytes, uploadBytes = 200_000_000, 80_000_000
 	case "sustained":
-		downloadBytes, uploadBytes = sustainedSpeedBytes, sustainedSpeedBytes
+		downloadBytes, uploadBytes = sustainedDownloadBytes, sustainedSpeedBytes
 	default:
 		writeErr(w, 400, "Choose a listed speed test preset.")
 		return
@@ -341,15 +362,24 @@ func (s *Server) speedTest(w http.ResponseWriter, r *http.Request) {
 	}
 	send(map[string]any{"phase": "download", "edge": edge, "httpMs": float64(latency.Microseconds()) / 1000})
 	down, err := runSpeedTransfer(ctx, "download", downloadBytes, sustained, update)
-	if err != nil {
+	downloadRejected := errors.Is(err, errSpeedForbidden)
+	if err != nil && (!downloadRejected || ctx.Err() != nil) {
 		fail("Download test did not complete: " + err.Error())
 		return
 	}
-	send(map[string]any{"phase": "upload", "edge": down.edge, "downloadMbps": down.mbps(), "downloadSeconds": down.elapsed.Seconds()})
+	if downloadRejected {
+		send(map[string]any{"phase": "upload", "downloadRejected": true})
+	} else {
+		send(map[string]any{"phase": "upload", "edge": down.edge, "downloadMbps": down.mbps(), "downloadSeconds": down.elapsed.Seconds()})
+	}
 	up, err := runSpeedTransfer(ctx, "upload", uploadBytes, sustained, update)
 	if err != nil {
-		fail("Upload test did not complete: " + err.Error())
+		message := "Upload test did not complete: " + err.Error()
+		if downloadRejected {
+			message = "Cloudflare blocked the download (HTTP 403). " + message
+		}
+		fail(message)
 		return
 	}
-	send(map[string]any{"phase": "done", "edge": up.edge, "uploadMbps": up.mbps(), "uploadSeconds": up.elapsed.Seconds()})
+	send(map[string]any{"phase": "done", "edge": up.edge, "uploadMbps": up.mbps(), "uploadSeconds": up.elapsed.Seconds(), "downloadRejected": downloadRejected})
 }

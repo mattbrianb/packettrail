@@ -4249,7 +4249,7 @@ function updateSpeedServer() {
   $('#speedServerAddress').hidden = custom;
   $('#speedServerAddress').textContent = cloudflare ? 'speed.cloudflare.com' : speedServer.value + ':5201';
   $('#speedModeNote').textContent = cloudflare
-    ? speedMode.selectedOptions[0].dataset.breakdown || 'Up to 10 seconds and 250 MB per direction.'
+    ? speedMode.selectedOptions[0].dataset.breakdown || 'Up to 10 seconds and 50 MB download and 250 MB upload.'
     : 'iperf3 runs for 10 seconds per direction. Data use depends on your connection.';
 }
 speedMode.onchange = updateSpeedServer;
@@ -4310,7 +4310,7 @@ speedRun.onclick = async () => {
     if (event.phase === 'error') throw Error(event.message);
     setSpeedStage(event.phase);
     card.dataset.phase = event.phase;
-    const rate = event.mbps ?? (event.phase === 'done' ? event.downloadMbps : undefined);
+    const rate = event.mbps ?? (event.phase === 'done' ? event.uploadMbps : undefined);
     if (Number.isFinite(rate)) {
       reading.textContent = rate.toFixed(1);
       arc.style.setProperty('--meter', Math.min(100,100*Math.log1p(rate)/Math.log1p(1000)));
@@ -4330,11 +4330,14 @@ speedRun.onclick = async () => {
         lines[i].setAttribute('points',points.map(point => (500*point.progress)+','+(100-100*point.rate/max)).join(' '));
       }
     }
-    const label = labels[event.phase] || 'Testing';
+    const label = event.downloadRejected
+      ? (event.phase === 'done' ? 'Upload complete · Cloudflare blocked the download (HTTP 403)' : 'Cloudflare blocked the download (HTTP 403) · Testing upload')
+      : labels[event.phase] || 'Testing';
     if (status.textContent !== label) status.textContent = label;
     if (iperf && !Number.isFinite(event.mbps) && event.phase !== 'done') progress.removeAttribute('value');
     if (event.edge) { edge.textContent = 'Edge · '+event.edge; edge.hidden = false; }
     if (Number.isFinite(event.httpMs)) $('#speedLatency').textContent = Math.round(event.httpMs)+' ms';
+    if (event.downloadRejected) $('#speedDownTime').textContent = 'Blocked by Cloudflare (HTTP 403)';
     if (Number.isFinite(event.downloadMbps)) $('#speedDown').textContent = event.downloadMbps.toFixed(2)+' Mbps';
     if (Number.isFinite(event.uploadMbps)) $('#speedUp').textContent = event.uploadMbps.toFixed(2)+' Mbps';
     if (Number.isFinite(event.downloadSeconds)) $('#speedDownTime').textContent = event.downloadSeconds.toFixed(1)+' s measured';
