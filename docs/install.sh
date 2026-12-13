@@ -9,7 +9,7 @@
 # The download is checked against the release's SHA-256 checksum first.
 set -euo pipefail
 
-repo="https://github.com/mattbrianb/packettrail/releases/latest/download"
+repo="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0"
 
 if [ "$(uname -s)" != "Darwin" ]; then
   echo "This installer is for macOS. For Windows and Linux see https://mattbrianb.github.io/packettrail/#download" >&2
