@@ -206,10 +206,13 @@ html[data-reg="plain"] .swap > [data-v="eng"], html[data-reg="eng"] .swap > [dat
 
 /* download */
 .download { padding: 120px 0 90px; }
-.dl-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px 48px; margin-bottom: 40px; }
+.dl-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 24px 48px; margin-bottom: 28px; }
 .dl-head p { color: var(--text-2); font-size: 1.06rem; margin: 0; }
 .dl-main { display: grid; justify-items: start; gap: 10px; }
-.dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
+.dl-help { display: grid; gap: 20px; min-width: 0; }
+.dl-help > .panel { padding-bottom: 16px; }
+.dl-help summary { padding-top: 0; }
 .panel { padding: 22px 22px 8px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
 .panel ol { margin: 0 0 16px; padding-left: 20px; color: var(--text-2); }
 .panel li + li { margin-top: 8px; }
