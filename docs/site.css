@@ -317,3 +317,9 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
   .w-head, .w-row { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
   .w-head > :nth-child(n+5), .w-row > :nth-child(n+5) { display: none; }
 }
+
+/* Keep multiline commands intact when wrapping or copying. */
+.cmd-block { align-items: flex-start; margin: 8px 0 12px; }
+.cmd-block code { white-space: pre-wrap; padding: 6px 0; }
+.cmd-inline { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.cmd-inline .btn { padding: 2px 7px; border: 0; font: inherit; font-size: 0.75em; cursor: pointer; }
