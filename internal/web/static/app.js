@@ -184,8 +184,13 @@ async function copyText(text) {
 }
 function flashDone(btn) {
   btn.classList.add('done');
+  const label=btn.querySelector('span:not(.ic)');
+  if(label && !label.querySelector('svg')){
+    label.dataset.normal ||= label.textContent;
+    label.textContent='✓ Copied';
+  }
   clearTimeout(btn._t);
-  btn._t = setTimeout(() => btn.classList.remove('done'), 1400);
+  btn._t = setTimeout(() => {btn.classList.remove('done'); if(label?.dataset.normal) label.textContent=label.dataset.normal;}, 1400);
 }
 
 // ---------------------------------------------------------------- tables
@@ -384,7 +389,7 @@ class Table {
     if (rows.length !== this.rows.length) count += ` of ${this.rows.length.toLocaleString()}`;
     if (rows.length > this.limit) count += ` · first ${this.limit} shown; export includes all`;
     if (this.pending) count += ' · updates paused while text is selected';
-    c.textContent = count;
+    c.textContent = !rows.length && this.filter ? 'No matches · clear the filter' : count;
   }
   onClick(e) {
     const th = e.target.closest('th');
@@ -1302,7 +1307,7 @@ $('#activeApps').onclick = e => {
   tables.apps.render(true);
 };
 tables.apps.cols.find(col => col.key === 'uploadRule').hidden = true;
-let columnTable;
+
 function columnPreference(table, col) {
   return (table.id === 'apps' ? 'omit.' : 'omit.' + table.id + '.') + col.key;
 }
@@ -1326,7 +1331,7 @@ function refreshColumns(table) {
   table.render(true);
 }
 function openColumns(table, title) {
-  columnTable = table;
+
   $('#columnsTitle').textContent = title+' columns';
   const choices = $('#columnChoices');
   choices.replaceChildren();
@@ -1340,18 +1345,33 @@ function openColumns(table, title) {
     mark.setAttribute('aria-hidden','true');
     label.append(box,mark,col.label);
     choices.append(label);
-    box.onchange = () => {
-      setColumnVisibility(table,col,box.checked);
-      refreshColumns(table);
-    };
+    box.onchange = updateCount;
   }
+  const fields = optionalColumns(table);
+  const boxes = $$('input',choices);
+  function updateCount() {
+    $('#columnCount').textContent = boxes.filter(b=>b.checked).length+' of '+fields.length+' optional';
+  }
+  const presets = $('#columnPresets');
+  presets.replaceChildren();
+  for (const [name,keys] of Object.entries({All:null,Traffic:['spark','rateSum','rateIn','rateOut','in','out','total','uploadRule'],Latency:['host','rtt','lossInPct','retransPct']})) {
+    if (keys && !fields.some(col=>keys.includes(col.key) && col.key!=='host' && col.key!=='total')) continue;
+    const b=document.createElement('button');
+    b.type='button'; b.className='btn sm'; b.textContent=name;
+    b.onclick=()=>{ boxes.forEach((box,i)=>box.checked=!keys || keys.includes(fields[i].key)); updateCount(); };
+    presets.append(b);
+  }
+  updateCount();
+  $('#resetColumns').hidden=true;
+  $('#cancelColumns').onclick=()=>$('#columnsDialog').close();
+  $('#columnsDialog form').onsubmit=e=>{
+    e.preventDefault();
+    boxes.forEach((box,i)=>setColumnVisibility(table,fields[i],box.checked));
+    refreshColumns(table);
+    $('#columnsDialog').close();
+  };
   if (!$('#columnsDialog').open) $('#columnsDialog').showModal();
 }
-$('#resetColumns').onclick = () => {
-  for (const col of optionalColumns(columnTable)) setColumnVisibility(columnTable,col,true);
-  refreshColumns(columnTable);
-  openColumns(columnTable,$('#columnsTitle').textContent.replace(/ columns$/,''));
-};
 
 
 tables.flows = new Table('flows', [
@@ -2045,10 +2065,10 @@ function monCard(m) {
   el.innerHTML = `
     <div class="mon-id">
       <span class="mon-dot"></span>
-      <div class="mon-text"><div class="mon-name"></div><div class="mon-target"></div></div>
+      <div class="mon-text"><div class="mon-name"></div><div class="mon-target"></div><span class="mon-health"></span></div>
     </div>
     <div class="mon-stats"></div>
-    <div class="mon-chartwrap"><canvas class="mon-chart" height="64"></canvas><div class="mon-readout"></div></div>
+    <details class="mon-timeline"><summary>Timeline</summary><div class="mon-chartwrap"><canvas class="mon-chart" height="64"></canvas><div class="mon-readout"></div></div></details>
     <div class="mon-actions">
       <button type="button" class="icon-btn plain" data-act="test" title="Run MTR to this target (Tools tab)" aria-label="Run MTR to this target">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="3" cy="12.5" r="1.6" fill="currentColor"/><circle cx="8" cy="7.5" r="1.6" fill="currentColor"/><circle cx="13" cy="3.5" r="1.6" fill="currentColor"/><path d="M4.2 11.3 6.8 8.7M9.3 6.5l2.4-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
@@ -2069,6 +2089,10 @@ const PLAY_IC = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="tr
 function fillMonCard(el, m) {
   const st = monStats(m, el._series);
   const health = m.enabled ? m.health : 'idle';
+  el.classList.toggle('paused',!m.enabled);
+  const healthLabel = !m.enabled ? 'Paused · Last reading' : m.health === 'ok' ? 'Responding' : m.health === 'bad' ? 'No reply' : m.health === 'warn' ? 'Intermittent' : 'Waiting';
+  const status = $('.mon-health', el);
+  if (status.textContent !== healthLabel) status.textContent = healthLabel;
   $('.mon-dot', el).className = 'mon-dot ' + health;
   $('.mon-name', el).textContent = m.name;
   const method = m.method === 'tcp' ? `TCP ${m.port}` : 'Ping';
@@ -2083,7 +2107,8 @@ function fillMonCard(el, m) {
   const stats = $('.mon-stats', el);
   if (stats._h !== html) { stats.innerHTML = html; stats._h = html; }
   const tg = $('[data-act="toggle"]', el);
-  tg.innerHTML = m.enabled ? PAUSE_IC : PLAY_IC;
+  const toggleLabel = m.enabled ? 'Pause' : 'Resume';
+  if (tg.title !== toggleLabel) tg.innerHTML = (m.enabled ? PAUSE_IC : PLAY_IC) + '<span>' + toggleLabel + '</span>';
   tg.title = m.enabled ? 'Pause' : 'Resume';
   tg.setAttribute('aria-label', tg.title);
 }
@@ -2254,8 +2279,10 @@ async function loadMonSeries() {
     if (!el) return;
     try {
       const period = state.period;
+      if (!m.enabled && el._frozen && el.seriesPeriod===period) { fillMonCard(el,m); return; }
       const series = await api(`/api/monitors/series?id=${m.id}&period=${state.period}`);
       if (period !== state.period) return;
+      el._frozen = !m.enabled;
       el._series = series;
       el.seriesPeriod = period;
     } catch { el.seriesPeriod = null; return; }
@@ -3547,6 +3574,14 @@ initSeg($('#unitSeg'), u => {
   invalidate('live', 'x-flows', 'x-ips', 'x-asns');
 });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { syncTitleBar(); mainChart.draw(); redrawRouteGlobes(); appChart.draw(); sysChart.draw(); if (sysState.data && sysState.data.ready) renderSysTiles(sysState.data); });
+for (const input of $$('input.filter')) {
+  const clear=document.createElement('button');
+  clear.type='button'; clear.className='filter-clear'; clear.textContent='Clear';
+  clear.hidden=!input.value;
+  input.after(clear);
+  input.addEventListener('input',()=>clear.hidden=!input.value);
+  clear.onclick=()=>{input.value='';input.dispatchEvent(new Event('input'));input.focus();};
+}
 $$('input.filter').forEach(inp => inp.addEventListener('input', () => {
   const t = tables[inp.dataset.table];
   t.filter = inp.value;
@@ -3716,10 +3751,48 @@ async function exportTable(id) {
     toast('Export failed: ' + e.message);
   }
 }
-const densitySelectors = [];
+const appearanceDensity = $('#appearanceDensity');
+function choiceStrip(select,title) {
+  const strip=document.createElement('div');
+  strip.className='seg choice-strip';
+  strip.setAttribute('role','radiogroup');
+  strip.setAttribute('aria-label',title);
+  strip.innerHTML='<span class="seg-thumb" aria-hidden="true"></span>';
+  for (const opt of select.options) {
+    const b=document.createElement('button');
+    b.type='button'; b.dataset.value=opt.value; b.textContent=opt.textContent;
+    b.setAttribute('role','radio'); strip.append(b);
+  }
+  initSeg(strip,v=>{select.value=v; select.dispatchEvent(new Event('change'));});
+  select.addEventListener('change',()=>setSeg(strip,select.value));
+  new ResizeObserver(()=>placeThumb(strip)).observe(strip);
+  setSeg(strip,select.value);
+  return strip;
+}
+const sampleSelect=$('#toolSamples');
+sampleSelect.hidden=true;
+const sampleStrip=choiceStrip(sampleSelect,'Pings');
+sampleSelect.after(sampleStrip);
+const sampleHint=document.createElement('small');
+sampleHint.className='row-note';
+sampleStrip.after(sampleHint);
+sampleSelect.addEventListener('change',()=>{
+  const unit=$('#toolSamplesLabel').textContent;
+  sampleStrip.setAttribute('aria-label',unit);
+  const count=Number(sampleSelect.value);
+  sampleHint.textContent='Stops after '+count+' '+(count===1?unit.slice(0,-1):unit).toLowerCase()+(unit==='Pings'?' per destination':'');
+});
+const densitySelectors = [appearanceDensity];
+appearanceDensity.onchange = () => {
+  setTableDensity(appearanceDensity.value);
+  saved.set('tableDensity', appearanceDensity.value);
+};
 function setTableDensity(value) {
   document.documentElement.dataset.tableDensity = value;
-  for (const control of densitySelectors) control.value = value;
+  for (const control of densitySelectors) {
+    control.value = value;
+    if (control.strip) setSeg(control.strip,value);
+  }
 }
 for (const button of $$('[data-export]')) {
   button.addEventListener('click', () => exportTable(button.dataset.export));
@@ -3737,7 +3810,8 @@ for (const button of $$('[data-export]')) {
   };
   label.append('Density',select);
   button.before(actions);
-  actions.append(label,button);
+  select.strip=choiceStrip(select,'Table density');
+  actions.append(label,select.strip,button);
   densitySelectors.push(select);
 }
 setTableDensity(saved.get('tableDensity','compact') === 'comfortable' ? 'comfortable' : 'compact');
@@ -3758,6 +3832,8 @@ for (const [id,title] of Object.entries(columnLabels)) {
     button.textContent = 'Columns';
     $('#count-'+id).before(button);
   }
+  const actions = button.closest('.toolbar')?.querySelector('.table-actions');
+  if (actions) actions.prepend(button);
   button.onclick = () => openColumns(table,title);
 }
 
@@ -3831,6 +3907,7 @@ function showToolkit(view) {
     $('#toolSamplesField').hidden = view === 'trace';
     $('#toolSamplesLabel').textContent = view === 'mtr' ? 'Rounds' : view === 'tcp' ? 'Connections' : 'Pings';
     $('#toolSamples').value = view === 'mtr' ? '10' : '4';
+    sampleSelect.dispatchEvent(new Event('change'));
     $('#toolTarget').placeholder = view === 'ping' ? 'IP or hostname; separate up to 3 with commas' : 'IP address or hostname';
     $('#toolEmpty').querySelector('strong').textContent = local[0];
     $('#toolEmpty').querySelector('span').textContent = local[1];
@@ -3853,12 +3930,13 @@ const suggestedProbes = [
   ['US','Chicago'],['US','Dallas'],['US','Los Angeles'],['US','Seattle'],['US','Miami'],['CN',''],['AU','']
 ].map(([country,city]) => ({country,city}));
 const countryNames = new Intl.DisplayNames(['en'],{type:'region'});
-function probeLabel({country,city}) {
+function probeLabel({country,city,magic}) {
+  if (magic) return magic.split("+")[0]+" in "+(countryNames.of(magic.slice(-2)) || magic.slice(-2));
   const name = country === 'US' ? 'USA' : countryNames.of(country);
   return city && city !== 'Singapore' ? city+', '+name : name;
 }
-const probeKey = p => p.country+'|'+p.city.toLowerCase();
-const chosenProbes = new Map(suggestedProbes.filter(p => ['Johannesburg','London'].includes(p.city) || p.country === 'DE').map(p => [probeKey(p),p]));
+const probeKey = p => p.magic || p.country+'|'+p.city.toLowerCase();
+const chosenProbes = new Map();
 let globalMethod = 'ping';
 const probeTotal = $('#probeTotal');
 for (let count=1; count<=10; count++) probeTotal.add(new Option(String(count),String(count)));
@@ -3880,8 +3958,11 @@ async function loadProbeDirectory() {
 }
 function renderProbeChoices() {
   const query = $('#compareLocation').value.trim().toLowerCase();
+  const filter = query.toUpperCase().replace(/^FROM\s+/,'').replace(/^"([^"]+)"$/,'$1').replace(/\s*\+\s*/g,'+');
+  const asn = /^AS([1-9]\d{0,9})\+[A-Z]{2}$/.exec(filter);
+  const combined = asn && Number(asn[1]) <= 4294967295;
   const source = query ? [...suggestedProbes,...directory] : suggestedProbes;
-  const matches = [...new Map(source.map(p => [probeKey(p),p])).values()]
+  const matches = combined ? [{magic:filter}] : [...new Map(source.map(p => [probeKey(p),p])).values()]
     .filter(p => !query || probeLabel(p).toLowerCase().includes(query) || p.country.toLowerCase() === query)
     .slice(0,30);
   const online = new Map(directory.map(p => [probeKey(p),p.online]));
@@ -3890,10 +3971,13 @@ function renderProbeChoices() {
   const invalid = count > total;
   $('#probeCount').textContent = count + (count === 1 ? ' location' : ' locations')+' selected';
   $('#compareRun').disabled = !count || invalid || comparisonRunning;
-  $('#probeDirectoryStatus').textContent = directoryState === 'loading' ? 'Checking probe availability…'
+  $('#clearProbes').hidden = !count;
+  $('#probeDirectoryStatus').textContent = combined ? 'Both network and country must match. Availability is checked when you run.'
+    : query.includes('+') ? 'Use a network and two-letter country code, for example AS8075+ZA.'
+    : directoryState === 'loading' ? 'Checking probe availability…'
     : directoryState === 'unavailable' ? 'Live availability unavailable. You can still use presets.'
     : query && !matches.length ? 'No matching city or country with known probes.' : '';
-  $('#probeActionStatus').textContent = invalid ? 'Increase the remote probe count or remove a location.' : ['ping','dns','http'].includes(globalMethod) ? 'This PC + '+total+' remote '+(total === 1 ? 'probe' : 'probes') : '';
+  $('#probeActionStatus').textContent = !count ? 'Select at least one location.' : invalid ? 'Increase the remote probe count or remove a location.' : ['ping','dns','http'].includes(globalMethod) ? 'This PC + '+total+' remote '+(total === 1 ? 'probe' : 'probes') : '';
   const available = $('#probeChoices');
   available.replaceChildren();
   for (const place of matches) {
@@ -3902,12 +3986,13 @@ function renderProbeChoices() {
     button.type = 'button';
     button.className = 'btn';
     const name = probeLabel(place);
-    const availability = directoryState === 'ready' ? ' · '+(online.get(key) || 0)+' online' : '';
+    const availability = !place.magic && directoryState === 'ready' ? ' · '+(online.get(key) || 0)+' online' : '';
     button.textContent = (added ? 'Added' : 'Add')+' · '+name+availability;
     button.disabled = added;
     button.onclick = () => {
       if (chosenProbes.size >= 10) { toast('Select up to 10 locations'); return; }
       chosenProbes.set(key,place);
+      $('#compareLocation').value = '';
       if (chosenProbes.size > Number(probeTotal.value)) probeTotal.value = String(chosenProbes.size);
       renderProbeChoices();
       $('#compareLocation').focus({preventScroll:true});
@@ -3934,6 +4019,7 @@ function renderProbeChoices() {
 }
 renderProbeChoices();
 probeTotal.onchange = renderProbeChoices;
+$('#clearProbes').onclick = () => { chosenProbes.clear(); $('#compareLocation').value=''; renderProbeChoices(); };
 $('#compareLocation').oninput = renderProbeChoices;
 $('#compareLocation').onkeydown = e => {
   if (e.key === 'Enter') {
@@ -4010,7 +4096,9 @@ $('#compareForm').onsubmit = async e => {
       heading.textContent = (source || 'Remote probe')+' · '+(details || result?.status || 'No result');
       const output = document.createElement('pre');
       output.textContent = result?.rawOutput || 'This probe returned no output.';
-      item.open = response.kind !== 'ping' && results.length === 1;
+      const local = response.local === result;
+      item.classList.toggle('probe-local', local);
+      item.open = local || (response.kind !== 'ping' && results.length === 1);
       item.append(heading,output);
       out.append(item);
     }
@@ -4088,6 +4176,8 @@ tables.apps.el.addEventListener('click', e => {
 function updateDetailRule(app) {
   $('#detailRules').hidden = state.status?.os !== 'windows' || !app?.path || !/\.exe$/i.test(app.path);
   const cap = uploadLimits.get(limitPathKey(app?.path));
+  $('#detailRemoveRule').hidden = !cap;
+  $('#detailRules').classList.toggle('has-limit', !!cap);
   $('#detailRuleStatus').textContent = cap ? 'Active upload cap · '+uploadLimitRate(cap) : 'No upload cap';
 }
 async function refreshUploadRules() {
@@ -4276,7 +4366,9 @@ speedRun.onclick = async () => {
   const port = speedPort.value;
   const serverName = speedServer.selectedOptions[0].textContent;
   $('#speedLatencyMetric').hidden = iperf;
-  const status = $('#speedPhase'), progress = $('#speedProgress');
+  const status = $('#speedPhase');
+  const bars={download:$('#downloadProgress'),upload:$('#uploadProgress')};
+  for(const bar of Object.values(bars)){bar.value=0;bar.hidden=true;}
   const live = $('#speedLive'), edge = $('#speedEdge');
   const trace = $('#speedTrace');
   const traces = {download:[],upload:[]};
@@ -4292,17 +4384,24 @@ speedRun.onclick = async () => {
   }
   setSpeedStage('latency');
   const card = $('.speed-card');
-  const reading = $('#speedReading'), arc = $('#speedArc');
+
   card.dataset.phase = 'latency';
-  reading.textContent = '0';
-  arc.style.setProperty('--meter',0);
+  const method = $('#speedResultMethod');
+  const sampled = !iperf && speedMode.value === 'sampled';
+  const endpoint = iperf ? ((host.includes(':') ? '[' + host.replace(/^\[|\]$/g, '') + ']' : host) + ':' + port) : 'speed.cloudflare.com';
+  const measurement = sampled ? '90th percentile · 7 transfers per direction' : iperf ? 'iperf3 · average throughput' : speedMode.selectedOptions[0].textContent + ' · average throughput';
+  const showMethod = edgeCode => {
+    method.textContent = endpoint + (edgeCode ? ' · ' + edgeCode : '') + ' · ' + measurement;
+  };
+  showMethod('');
+  method.hidden = false;
+
   speedAbort = new AbortController();
   speedRun.disabled = speedMode.disabled = speedServer.disabled = speedHost.disabled = speedPort.disabled = true;
   $('#speedDownTime').textContent = $('#speedUpTime').textContent = '';
   speedCancel.hidden = false;
   edge.hidden = true;
-  progress.value = 0;
-  progress.removeAttribute('hidden');
+
   live.textContent = '';
   for (const sel of ['#speedDown','#speedUp','#speedLatency']) $(sel).textContent = '—';
   const labels = {latency:'Measuring HTTP response',download:'Downloading test data',upload:'Uploading test data',done:'Test complete'};
@@ -4310,11 +4409,6 @@ speedRun.onclick = async () => {
     if (event.phase === 'error') throw Error(event.message);
     setSpeedStage(event.phase);
     card.dataset.phase = event.phase;
-    const rate = event.mbps ?? (event.phase === 'done' ? event.uploadMbps : undefined);
-    if (Number.isFinite(rate)) {
-      reading.textContent = rate.toFixed(1);
-      arc.style.setProperty('--meter', Math.min(100,100*Math.log1p(rate)/Math.log1p(1000)));
-    }
     const samples = traces[event.phase];
     if (samples && Number.isFinite(event.mbps)) {
       samples.push({rate:event.mbps, progress:event.duration ? Math.min(1,event.seconds/event.duration) : event.total ? event.bytes/event.total : 1});
@@ -4334,8 +4428,15 @@ speedRun.onclick = async () => {
       ? (event.phase === 'done' ? 'Upload complete · Cloudflare blocked the download (HTTP 403)' : 'Cloudflare blocked the download (HTTP 403) · Testing upload')
       : labels[event.phase] || 'Testing';
     if (status.textContent !== label) status.textContent = label;
-    if (iperf && !Number.isFinite(event.mbps) && event.phase !== 'done') progress.removeAttribute('value');
-    if (event.edge) { edge.textContent = 'Edge · '+event.edge; edge.hidden = false; }
+    const progress=bars[event.phase];
+    if(progress){
+      progress.hidden=false;
+      if(iperf && !Number.isFinite(event.mbps)) progress.removeAttribute('value');
+    }
+    if(Number.isFinite(event.downloadMbps)) bars.download.value=100;
+    if(event.downloadRejected) bars.download.hidden=true;
+    if(Number.isFinite(event.uploadMbps)) bars.upload.value=100;
+    if (event.edge) { showMethod(event.edge); edge.textContent = 'Edge · '+event.edge; edge.hidden = false; }
     if (Number.isFinite(event.httpMs)) $('#speedLatency').textContent = Math.round(event.httpMs)+' ms';
     if (event.downloadRejected) $('#speedDownTime').textContent = 'Blocked by Cloudflare (HTTP 403)';
     if (Number.isFinite(event.downloadMbps)) $('#speedDown').textContent = event.downloadMbps.toFixed(2)+' Mbps';
@@ -4343,13 +4444,13 @@ speedRun.onclick = async () => {
     if (Number.isFinite(event.downloadSeconds)) $('#speedDownTime').textContent = event.downloadSeconds.toFixed(1)+' s measured';
     if (Number.isFinite(event.uploadSeconds)) $('#speedUpTime').textContent = event.uploadSeconds.toFixed(1)+' s measured';
     if (event.phase === 'upload' && !event.bytes) progress.value = 0;
-    if (event.total && event.bytes != null) {
+    if (progress && event.total && event.bytes != null) {
       progress.value = event.duration ? Math.min(100,100*event.seconds/event.duration) : 100*event.bytes/event.total;
       live.textContent = (event.duration ? Math.min(event.seconds,event.duration).toFixed(1)+' / '+event.duration+' s' : fmtBytes(event.bytes)+' / '+fmtBytes(event.total))+' · '+event.mbps.toFixed(1)+' Mbps';
     } else live.textContent = '';
-    if (event.phase === 'done') {
-      progress.value = 100;
-      progress.setAttribute('hidden','');
+    if(sampled && progress && event.total && event.bytes!=null){
+      const sample=event.bytes<=4e6 ? Math.ceil(event.bytes/1e6) : 4+Math.ceil((event.bytes-4e6)*3/(event.total-4e6));
+      live.textContent=Math.max(1,Math.min(7,sample))+' of 7 transfers · '+event.mbps.toFixed(1)+' Mbps';
     }
     return event.phase === 'done';
   }

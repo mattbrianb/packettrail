@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/netip"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -63,10 +64,12 @@ func (s *Server) globalping(ctx context.Context, method, path string, body io.Re
 }
 
 type probePlace struct {
+	Magic   string
 	Country string
 	City    string
 }
 
+var probeMagic = regexp.MustCompile(`^AS[1-9][0-9]{0,9}\+[A-Z]{2}$`)
 var probeCountry = regexp.MustCompile("^[A-Z]{2}$")
 var probeCache struct {
 	sync.Mutex
@@ -137,6 +140,15 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 	for _, place := range in.Locations {
 		place.Country = strings.ToUpper(strings.TrimSpace(place.Country))
 		place.City = strings.TrimSpace(place.City)
+		if place.Magic != "" {
+			if !validProbeFilter(place.Magic) || place.Country != "" || place.City != "" || seen[place] {
+				writeErr(w, 400, "Choose a distinct ASN and country such as AS8075+ZA.")
+				return
+			}
+			seen[place] = true
+			locations = append(locations, map[string]any{"magic": place.Magic})
+			continue
+		}
 		if !probeCountry.MatchString(place.Country) || len(place.City) > 100 || strings.ContainsAny(place.City, "\r\n\x00") || seen[place] {
 			writeErr(w, 400, "Choose distinct countries or cities from the probe list.")
 			return
@@ -260,4 +272,12 @@ func (s *Server) comparePings(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+}
+
+func validProbeFilter(filter string) bool {
+	if !probeMagic.MatchString(filter) {
+		return false
+	}
+	_, err := strconv.ParseUint(filter[2:len(filter)-3], 10, 32)
+	return err == nil
 }

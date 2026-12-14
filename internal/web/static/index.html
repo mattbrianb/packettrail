@@ -136,12 +136,12 @@
             </button>
           </div>
         </div>
-        <div class="xkpis app-kpis" id="appKpis"></div>
+        <h4 class="workspace-heading">Traffic overview</h4><div class="xkpis app-kpis" id="appKpis"></div>
         <div class="chart-wrap small">
           <canvas id="appChart" height="110"></canvas>
           <div class="chart-tip" id="appTip"></div>
         </div>
-        <section class="detail-rules" id="detailRules" hidden><div><strong>Bandwidth rules</strong><div id="detailRuleStatus" class="row-note"></div></div><button type="button" class="btn sm" id="uploadLimit">Edit upload limit</button><button type="button" class="btn sm" id="detailManageRules">All rules</button></section>
+        <section class="detail-rules" id="detailRules" hidden><div><strong>Bandwidth rules</strong><div id="detailRuleStatus" class="row-note"></div></div><button type="button" class="btn sm" id="uploadLimit">Edit upload limit</button><button type="button" class="btn sm" id="detailManageRules">All rules</button><button type="button" class="btn sm" id="detailRemoveRule" hidden>Remove limit…</button></section>
         <div class="toolbar">
           <label class="search">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -151,7 +151,7 @@
           <div class="spacer"></div>
           <button type="button" class="btn" data-export="flows"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
         </div>
-        <div class="scroll" id="wrap-flows"><table id="t-flows"></table></div>
+        <h4 class="workspace-heading">Connections and diagnostics</h4><div class="scroll" id="wrap-flows" aria-label="Application connections"><table id="t-flows"></table></div>
       </div>
     </aside>
   </section>
@@ -168,7 +168,7 @@
         <div class="spacer"></div>
         <button type="button" class="btn" data-export="ips"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
       </div>
-      <div class="scroll" id="wrap-ips"><table id="t-ips"></table></div>
+      <details class="workspace-guide"><summary>What do RTT and loss mean?</summary><p>RTT is round-trip time. Loss estimates missing inbound packets. Select a row for connection details and diagnostics.</p></details><div class="scroll" id="wrap-ips"><table id="t-ips"></table></div>
     </div>
   </section>
 
@@ -292,7 +292,7 @@
           <input id="toolTarget" placeholder="IP address or hostname, e.g. 8.8.8.8 or example.com" aria-label="IP address or hostname to test" spellcheck="false" enterkeyhint="go">
         </label>
         <label class="tool-run-field" id="toolPortField" hidden>Port <input class="field" id="toolPort" type="number" min="1" max="65535" value="443" disabled required></label>
-        <label class="tool-run-field" id="toolSamplesField" hidden><span id="toolSamplesLabel">Pings</span><select class="field" id="toolSamples"><option>1</option><option selected>4</option><option>10</option><option>20</option><option>30</option></select></label>
+        <div class="tool-run-field" id="toolSamplesField" hidden><span id="toolSamplesLabel">Pings</span><select class="field" id="toolSamples"><option>1</option><option selected>4</option><option>10</option><option>20</option><option>30</option></select></div>
         <button type="submit" class="btn primary sm" id="toolGo">Run test</button>
         <span class="tool-note" id="toolNote"></span>
       </form>
@@ -333,8 +333,8 @@
           <fieldset class="kit-locations probe-picker">
             <legend>Probe locations <small id="probeCount"></small></legend>
             <label class="probe-total">Remote probes <select class="field" id="probeTotal"></select></label>
-            <ul id="selectedProbes" class="selected-probes" aria-label="Selected locations"></ul>
-            <label class="kit-field">Find a city or country <input class="field" id="compareLocation" type="search" maxlength="100" placeholder="e.g. Durban or Germany" autocomplete="off"></label>
+            <button class="btn sm" type="button" id="clearProbes" hidden>Clear all</button><ul id="selectedProbes" class="selected-probes" aria-label="Selected locations"></ul>
+            <label class="kit-field">City, country or ASN + country <input class="field" id="compareLocation" type="search" maxlength="100" placeholder="Durban, Germany or AS8075+ZA" autocomplete="off"></label>
             <p id="probeDirectoryStatus" class="row-note" role="status"></p>
             <div id="probeChoices" class="probe-choices" aria-label="Available locations"></div>
           </fieldset>
@@ -342,7 +342,7 @@
         </form>
       </div>
       <div class="tool-workspace toolkit-external" id="toolSpeed" hidden>
-        <h3>Internet speed test</h3>
+        <div class="speed-heading"><h3>Internet speed test</h3><div class="kit-actions"><button type="button" class="btn primary" id="speedRun">Run speed test</button><button type="button" class="btn" id="speedCancel" hidden>Cancel</button></div></div>
         <div class="speed-server">
           <label class="tool-run-field">Test server <select class="field" id="speedServer">
             <option value="cloudflare">Cloudflare (automatic)</option>
@@ -366,20 +366,21 @@
           </optgroup>
         </select></label>
         <p class="row-note" id="speedModeNote">Runs seven transfers each way (62 MB total) and reports the 90th percentile.</p>
-        <div class="speed-card" aria-labelledby="speedPhase">
-          <ol class="speed-stages" aria-label="Speed test phases"><li data-speed-stage="latency">Connecting</li><li data-speed-stage="download">Download</li><li data-speed-stage="upload">Upload</li><li data-speed-stage="done">Results</li></ol><div class="speed-line"><strong id="speedPhase" role="status">Ready to test</strong><span id="speedLive"></span></div><div class="speed-instrument" aria-hidden="true"><svg viewBox="0 0 220 130"><path class="speed-arc-base" pathLength="100" d="M 18 112 A 92 92 0 0 1 202 112"/><path id="speedArc" pathLength="100" d="M 18 112 A 92 92 0 0 1 202 112"/></svg><div><strong id="speedReading">0</strong><span>Mbps</span></div></div>
+        <details class="workspace-guide speed-help"><summary>How the results are measured</summary><p>Sampled throughput reports the 90th percentile across seven transfers each way. Sustained mode reports average throughput across its timed phases. The live traces show running transfer rates.</p></details><div class="speed-card" aria-labelledby="speedPhase"><div id="speedResultMethod" class="speed-result-method" hidden></div>
+          <ol class="speed-stages" aria-label="Speed test phases"><li data-speed-stage="latency">Connecting</li><li data-speed-stage="download">Download</li><li data-speed-stage="upload">Upload</li><li data-speed-stage="done">Results</li></ol><div class="speed-line"><strong id="speedPhase" role="status">Ready to test</strong><span id="speedLive"></span></div>
+
+          <dl class="kit-metrics">
+            <div class="speed-value rx"><dt>↓ Download</dt><dd id="speedDown">—</dd><small id="speedDownTime"></small><progress class="phase-progress" id="downloadProgress" aria-label="download progress" value="0" max="100" hidden></progress></div>
+            <div class="speed-value tx"><dt>↑ Upload</dt><dd id="speedUp">—</dd><small id="speedUpTime"></small><progress class="phase-progress" id="uploadProgress" aria-label="upload progress" value="0" max="100" hidden></progress></div>
+            <div id="speedLatencyMetric"><dt>HTTP response</dt><dd id="speedLatency">—</dd></div>
+          </dl>
           <div id="speedTrace" hidden aria-label="Download and upload throughput on a shared Mbps scale">
             <div class="speed-axis" aria-hidden="true"><span id="speedAxisMax"></span><span id="speedAxisMid"></span><span>0</span></div>
             <div class="speed-plot"><strong>Download</strong><svg viewBox="0 0 500 100" preserveAspectRatio="none" role="img" aria-label="Download throughput by transfer progress"><polyline class="speed-rx" fill="none" vector-effect="non-scaling-stroke"/></svg></div>
             <div class="speed-plot"><strong>Upload</strong><svg viewBox="0 0 500 100" preserveAspectRatio="none" role="img" aria-label="Upload throughput by transfer progress"><polyline class="speed-tx" fill="none" vector-effect="non-scaling-stroke"/></svg></div>
-          </div><progress id="speedProgress" value="0" max="100" aria-label="Speed test progress"></progress>
-          <dl class="kit-metrics">
-            <div><dt>Download</dt><dd id="speedDown">—</dd><small id="speedDownTime"></small></div>
-            <div><dt>Upload</dt><dd id="speedUp">—</dd><small id="speedUpTime"></small></div>
-            <div id="speedLatencyMetric"><dt>HTTP response</dt><dd id="speedLatency">—</dd></div>
-          </dl>
+          </div>
         </div>
-        <div class="kit-actions"><button type="button" class="btn primary" id="speedRun">Run speed test</button><button type="button" class="btn" id="speedCancel" hidden>Cancel</button></div>
+
         <div id="speedHistory" hidden></div>
       </div>
       <div class="tool-workspace toolkit-external" id="toolLimits" hidden>
@@ -472,9 +473,9 @@
 <dialog id="endProcessDialog" class="preview-dialog" aria-labelledby="endProcessTitle">
   <form method="dialog">
     <h3 id="endProcessTitle">End process?</h3>
-    <p id="endProcessIdentity"></p>
+    <p id="endProcessIdentity" class="process-identity"></p>
     <p>Unsaved work in this process may be lost.</p>
-    <div class="kit-actions"><button class="btn" value="cancel" autofocus>Cancel</button><button class="btn primary" value="end">End process</button></div>
+    <div class="kit-actions"><button class="btn" value="cancel" autofocus>Cancel</button><button class="btn danger-action" value="end">End process</button></div>
   </form>
 </dialog>
 <dialog id="resetLimitsDialog" class="preview-dialog" aria-labelledby="resetLimitsTitle">
@@ -500,8 +501,8 @@
   </form>
 </dialog>
 <dialog id="columnsDialog" aria-label="Application columns"><form method="dialog"><strong id="columnsTitle">Columns</strong>
-  <div id="columnChoices"></div><button class="btn sm" id="resetColumns" type="button">Reset to default</button>
-<button class="btn">Done</button></form></dialog>
+  <div id="columnPresets" class="kit-actions"></div><div id="columnChoices"></div><button class="btn sm" id="resetColumns" type="button">Reset to default</button>
+<div class="kit-actions"><span id="columnCount" role="status"></span><button class="btn" type="button" id="cancelColumns">Cancel</button><button class="btn primary" id="applyColumns">Apply</button></div></form></dialog>
 <dialog id="jumpDialog" aria-label="Search actions"><form method="dialog"><input class="field" type="search" id="jumpInput" aria-label="Search actions, apps or targets" placeholder="Search actions, apps or targets"><button class="btn">Close</button></form><div id="jumpResults"></div></dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form method="dialog" class="sheet">
@@ -549,7 +550,7 @@
       <div class="group-label">Capture notes</div>
       <div class="group"><ul class="notes" id="notes"></ul></div>
     </div>
-    <div class="group-label">Appearance</div>
+    <div class="group-label">Appearance</div><div class="group"><label class="row"><span class="row-main">Table density</span><select class="field" id="appearanceDensity"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label></div>
     <div class="group">
       <div class="row">
         <div class="row-main">

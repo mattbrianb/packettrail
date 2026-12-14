@@ -338,3 +338,6 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
 .cmd-block code { white-space: pre-wrap; padding: 6px 0; }
 .cmd-inline { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; flex-wrap: wrap; }
 .cmd-inline .copy-button { padding: 1px 4px; border-color: transparent; font-size: 0.7rem; }
+
+.copy-button { min-inline-size: 9ch; }
+@media (prefers-reduced-motion:no-preference){.copy-button[data-done] {animation:copy-ok .18s ease-out;} @keyframes copy-ok {from {opacity:.5;transform:scale(.96)}}}

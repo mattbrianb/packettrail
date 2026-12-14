@@ -50,8 +50,9 @@ for (const b of document.querySelectorAll('[data-copy]')) {
       done = 'Selected';
     }
     b.textContent = done;
+    b.dataset.done=done;
     clearTimeout(b._t);
-    b._t = setTimeout(() => { b.textContent = label; }, 1800);
+    b._t = setTimeout(() => { b.textContent = label; delete b.dataset.done; }, 1800);
   });
 }
 
