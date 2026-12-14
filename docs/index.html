@@ -15,10 +15,10 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="site.css?v=copy-controls">
+<link rel="stylesheet" href="site.css?v=official100">
 <script src="os.js"></script>
 <script>try { var v = new URLSearchParams(location.search).get('view') || localStorage.getItem('pt.view'); if (v === 'engineer') document.documentElement.dataset.reg = 'eng'; } catch (e) {}</script>
-<script type="module" src="site.js"></script>
+<script type="module" src="site.js?v=official100"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -112,17 +112,20 @@
             </svg>
           </div>
           <div class="win-tabs" role="group" aria-label="Sample view">
-            <button data-demo="apps" aria-pressed="true">App traffic</button>
+            <button data-demo="apps" aria-pressed="true">Applications</button>
             <button data-demo="ips" aria-pressed="false">Remote IPs</button>
-            <button data-demo="map" aria-pressed="false">Route map</button>
+            <button data-demo="map" aria-pressed="false">Networks</button>
+            <button data-demo="peering" aria-pressed="false">Peering</button>
+            <button data-demo="monitors" aria-pressed="false">Monitors</button>
+            <button data-demo="tools" aria-pressed="false">Tools</button>
             <button data-demo="system" aria-pressed="false">System</button>
           </div>
           <div class="demo-panel" data-panel="ips" hidden>
             <strong>Remote IPs · Sample connections</strong>
             <table><thead><tr><th>Address</th><th>Application</th><th>RTT</th></tr></thead><tbody>
               <tr><td>203.0.113.8</td><td>steam.exe</td><td>46 ms</td></tr>
-              <tr><td>198.51.100.4</td><td>chrome.exe</td><td>19 ms</td></tr>
-              <tr><td>192.0.2.17</td><td>Discord.exe</td><td>32 ms</td></tr>
+              <tr><td>198.51.100.4</td><td>chrome.exe</td><td>46.9 ms</td></tr>
+              <tr><td>192.0.2.17</td><td>ms-teams.exe</td><td>121 ms</td></tr>
             </tbody></table>
           </div>
           <div class="demo-panel" data-panel="system" hidden>
@@ -130,16 +133,50 @@
             <table><thead><tr><th>Apps</th><th>CPU</th><th>Memory</th></tr></thead><tbody>
               <tr><td>steam.exe (6)</td><td>8.4%</td><td>820 MB</td></tr>
               <tr><td>chrome.exe (13)</td><td>3.1%</td><td>1.6 GB</td></tr>
-              <tr><td>Discord.exe (4)</td><td>0.8%</td><td>340 MB</td></tr>
+              <tr><td>ms-teams.exe (4)</td><td>0.8%</td><td>340 MB</td></tr>
             </tbody></table>
           </div>
           <div class="demo-panel" data-panel="map" hidden>
-            <strong>Sample route · Estimated IP locations</strong>
+            <strong>Route map · Estimated IP locations</strong>
             <template id="demoMap"><svg viewBox="290 60 145 205" role="img" aria-label="Sample hops from Cape Town through London to Frankfurt">
               <image href="assets/world-land.svg" width="720" height="360"/>
               <path d="M397 248L360 77L377 80" stroke="#43afff" stroke-width="1.6" fill="none"/>
               <g fill="#4aea7d"><circle cx="397" cy="248" r="3"/><circle cx="360" cy="77" r="3"/><circle cx="377" cy="80" r="3"/></g>
             </svg></template><span>Cape Town → London → Frankfurt</span>
+          </div>
+          <div class="demo-panel" data-panel="peering" hidden>
+            <strong>Peering · Sample networks</strong>
+            <table><thead><tr><th>Network</th><th>Organisation</th><th>Remote IPs</th></tr></thead>
+              <tbody><tr><td>AS32590</td><td>Valve</td><td>6</td></tr><tr><td>AS13335</td><td>Cloudflare</td><td>12</td></tr><tr><td>AS8075</td><td>Microsoft</td><td>3</td></tr></tbody></table>
+          </div>
+          <div class="demo-panel" data-panel="monitors" hidden>
+            <div class="demo-controls"><strong>Cloudflare DNS</strong><span id="demoHealth">Responding</span><button id="demoPause">Pause</button></div>
+            <p>1.1.1.1 · Ping every 2 s</p>
+            <details open><summary>Timeline · 11.4 ms average · 0% loss</summary>
+              <svg viewBox="0 0 500 64" preserveAspectRatio="none" aria-label="Sample latency history" role="img"><path id="demoLatency" fill="none" stroke="var(--rx-ink)" stroke-width="1.7"/></svg>
+            </details>
+          </div>
+          <div class="demo-panel" data-panel="tools" hidden>
+            <div class="demo-controls"><strong>Internet speed test</strong><button id="demoRun">Run sample test</button></div>
+            <p id="demoPhase" role="status">Ready to test · Simulated data only</p>
+            <div class="demo-speeds"><div>↓ Download<b>—</b><progress max="7" value="0" aria-label="Sample download"></progress></div>
+            <div>↑ Upload<b>—</b><progress max="7" value="0" aria-label="Sample upload"></progress></div></div>
+          </div>
+          <div class="demo-controls" id="demoToolbar">
+            <input id="demoSearch" type="search" placeholder="Search applications" aria-label="Search sample applications">
+            <small id="demoCount">6 rows</small>
+            <button id="demoColumns">Columns</button>
+            <dialog id="demoOptions">
+              <form method="dialog">
+                <strong>Application columns</strong>
+                <label><input type="radio" name="view" value="traffic" checked> Traffic · Download and upload</label>
+                <label><input type="radio" name="view" value="latency"> Latency · RTT and loss</label>
+                <div class="demo-controls"><button value="cancel">Cancel</button><button value="apply">Apply</button></div>
+              </form>
+            </dialog>
+            <div class="demo-density" role="group" aria-label="Table density">
+              <button aria-pressed="true">Compact</button><button aria-pressed="false">Comfortable</button>
+            </div>
           </div>
           <div class="w-head">
             <span>Application</span>
@@ -147,6 +184,13 @@
             <span class="num">↓ Rate</span><span class="num">↑ Rate</span><span class="num c-ips">Remote IPs</span><span class="num">RTT</span><span class="num">Loss ↓</span>
           </div>
           <div class="w-rows" id="rows"></div>
+          <dialog id="demoSheet" aria-labelledby="demoName">
+            <div class="demo-controls"><strong id="demoName"></strong><button id="demoClose" aria-label="Close application details">✕</button></div>
+            <h3>Traffic overview</h3><p id="demoRate"></p>
+            <h3>Bandwidth rules</h3><p>No upload cap</p>
+            <h3>Connections and diagnostics</h3><p id="demoRemote"></p>
+            <small>Sample data · Open PacketTrail to run diagnostics.</small>
+          </dialog>
         </div>
         <div class="callout c1" aria-hidden="true">
           <div class="swap">
@@ -180,10 +224,10 @@
         </div>
       </div>
       <figure class="shot bleed-r">
-        <div class="crop" style="--cx:0;--cy:300;--cw:1000;--ch:520;--mcx:104;--mcy:348;--mcw:596;--mch:330">
+        <div class="crop" style="--cx:0;--cy:345;--cw:1600;--ch:530;--mcx:94;--mcy:345;--mcw:665;--mch:370">
           <picture>
-            <source srcset="assets/apps-light.png" media="(prefers-color-scheme: light)">
-            <img src="assets/apps-dark.png" width="1600" height="900" loading="lazy" alt="PacketTrail's Applications table, sorted by Total rate, with chrome.exe at the top at 16.5 Mbps.">
+            <source srcset="assets/apps-light.png?v=official100" media="(prefers-color-scheme: light)">
+            <img src="assets/apps-dark.png?v=official100" width="1600" height="900" loading="lazy" alt="PacketTrail's Applications table, sorted by Total rate, with chrome.exe at the top at 16.5 Mbps.">
           </picture>
         </div>
         <figcaption class="sat sat-bl swap">
@@ -210,8 +254,8 @@
         </div>
       </div>
       <figure class="shot">
-        <div class="crop" style="--cx:0;--cy:300;--cw:1600;--ch:500;--mcx:960;--mcy:348;--mcw:640;--mch:400">
-          <img src="assets/ips-dark.png" width="1600" height="900" loading="lazy" alt="The Remote IPs table: each address with its rates, RTT, loss, country, city, ASN and owning organisation.">
+        <div class="crop" style="--cx:0;--cy:345;--cw:1600;--ch:530;--mcx:960;--mcy:348;--mcw:640;--mch:400">
+          <img src="assets/ips-dark.png?v=official100" width="1600" height="900" loading="lazy" alt="The Remote IPs table: each address with its rates, RTT, loss, country, city, ASN and owning organisation.">
         </div>
         <figcaption class="sat sat-br swap">
           <span data-v="plain"><b>That one's Cloudflare, in Toronto</b><small>Owner and city come from offline lookups</small></span>
@@ -237,8 +281,8 @@
         </div>
       </div>
       <figure class="shot bleed-r">
-        <div class="crop" style="--cx:16;--cy:300;--cw:1100;--ch:370;--mcx:30;--mcy:380;--mcw:660;--mch:280">
-          <img src="assets/monitors-dark.png" width="1600" height="900" loading="lazy" alt="The Monitors view: Cloudflare, Google and Quad9 DNS with last, average, min/max, jitter, loss and a latency chart for each.">
+        <div class="crop" style="--cx:12;--cy:345;--cw:1576;--ch:523;--mcx:20;--mcy:490;--mcw:650;--mch:340">
+          <img src="assets/monitors-dark.png?v=official100" width="1600" height="900" loading="lazy" alt="The Monitors view: Cloudflare, Google and Quad9 DNS with last, average, min/max, jitter, loss and an expanded latency timeline.">
         </div>
         <figcaption class="sat sat-bl swap">
           <span data-v="plain"><b>Cloudflare DNS: no drops</b><small>Steady around 11 ms for the last 10 minutes</small></span>
@@ -264,8 +308,8 @@
         </div>
       </div>
       <figure class="shot bleed-l">
-        <div class="crop" style="--cx:0;--cy:296;--cw:1000;--ch:372;--mcx:405;--mcy:298;--mcw:400;--mch:148">
-          <img src="assets/system-dark.png" width="1600" height="900" loading="lazy" alt="The System view: CPU, memory, disk and TCP retransmit tiles, a finding that memory is nearly full, and a 15-minute chart.">
+        <div class="crop" style="--cx:0;--cy:345;--cw:1570;--ch:535;--mcx:375;--mcy:395;--mcw:465;--mch:220">
+          <img src="assets/system-dark.png?v=official100" width="1600" height="900" loading="lazy" alt="The System view: CPU, memory, disk and TCP retransmit tiles, a finding that memory is nearly full, and a 15-minute chart.">
         </div>
         <figcaption class="sat sat-br swap">
           <span data-v="plain"><b>Memory is nearly full</b><small>That alone can make everything feel slow</small></span>
@@ -422,7 +466,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
 <section id="release-notes" class="wrap">
   <h2>Release notes</h2>
   <details id="v1.0.0" open>
-    <summary>v1.0.0 <span>Desktop and diagnostics update</span></summary>
+    <summary>v1.0.0 <span>Official release</span></summary>
     <ul>
       <li>Already using 1.0.0? Close PacketTrail and reinstall manually to get this update. The version number is unchanged.</li>
       <li>Start Globalping with no locations selected. Combine an ASN and a country using <code>AS8075+ZA</code>.</li>

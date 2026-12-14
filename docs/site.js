@@ -117,7 +117,9 @@ const UP_SHARE = 0.075;
 const upShare = a => a.up ?? UP_SHARE;
 const LOOP = 15000;
 const RAMP_AT = 1500, PEAK_AT = 4800, FALL_AT = 11200, CALM_AT = 13400;
-const ROW_H = 38;
+let ROW_H = 38;
+const searchDemo = document.getElementById('demoSearch');
+const sheet = document.getElementById('demoSheet');
 
 const rowsEl = document.getElementById('rows');
 const kDown = document.getElementById('kDown');
@@ -138,8 +140,17 @@ const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 const rows = new Map();
 for (const a of APPS) {
-  const el = document.createElement('div');
+  const el = document.createElement('button');
   el.className = 'w-row';
+  el.setAttribute('aria-label','Inspect '+a.name);
+  el.onclick = () => {
+    stop();
+    const row = rows.get(a.id);
+    document.getElementById('demoName').textContent = a.name;
+    document.getElementById('demoRate').textContent = '↓ '+row.r.textContent+'   ·   ↑ '+row.t.textContent;
+    document.getElementById('demoRemote').textContent = a.ips+' remote IPs · RTT '+a.rtt+' · Loss '+a.loss;
+    sheet.showModal();
+  };
   el.innerHTML = `<span class="app"><i style="background:${a.tint}"></i>${a.name}</span><span class="num tot"></span><span class="num r"></span><span class="num t"></span><span class="num ips">${a.ips}</span><span class="num ips">${a.rtt}</span><span class="num ips">${a.loss}</span>`;
   rowsEl.appendChild(el);
   rows.set(a.id, { el, tot: el.children[1], r: el.children[2], t: el.children[3] });
@@ -178,7 +189,12 @@ function draw(t, now) {
     lastSort = now;
     const prev = new Map(order.map((id, i) => [id, i]));
     order = APPS.map(a => a.id).sort((x, y) => rates[y] - rates[x]);
-    order.forEach((id, i) => {
+    layoutRows(prev);
+  }
+  function layoutRows(prev) {
+    const visibleRows = order.filter(id => !rows.get(id).el.hidden);
+    document.getElementById('demoCount').textContent = visibleRows.length ? visibleRows.length+(visibleRows.length===1?' row':' rows') : 'No matches';
+    visibleRows.forEach((id, i) => {
       const el = rows.get(id).el;
       el.classList.toggle('rising', i < prev.get(id)); // the row moving up slides over the one it passes
       el.style.transform = `translateY(${i * ROW_H}px)`;
@@ -276,7 +292,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 function play() {
-  if (demoView !== 'apps' || !demoPlaying || running || reduce.matches || !visible || document.hidden) return;
+  if (sheet.open || demoView !== 'apps' || !demoPlaying || running || reduce.matches || !visible || document.hidden) return;
   running = true;
   start = 0;
   lastSort = -1;
@@ -300,16 +316,82 @@ playButton.onclick = () => {
 for (const button of stage.querySelectorAll('[data-demo]')) {
   button.onclick = () => {
     const view = demoView = button.dataset.demo;
+    if (view !== 'tools' && timer) cancelDemo();
     if (view !== 'apps') stop(); else play();
     playButton.hidden = reduce.matches || view !== 'apps';
     for (const item of stage.querySelectorAll('[data-demo]')) item.setAttribute('aria-pressed', item === button);
     for (const item of stage.querySelectorAll('[data-panel]')) item.hidden = item.dataset.panel !== view;
-    for (const item of stage.querySelectorAll('.w-head,.w-rows,.callout')) item.hidden = view !== 'apps';
+    for (const item of stage.querySelectorAll('.w-head,.w-rows,.callout,#demoToolbar')) item.hidden = view !== 'apps';
     const template = document.getElementById('demoMap');
     if (view === 'map' && template) template.replaceWith(template.content.cloneNode(true));
     if (view === 'apps') placeCallouts();
   };
 }
+
+function refreshDemoRows() {
+  const query=searchDemo.value.trim().toLowerCase();
+  for (const app of APPS) rows.get(app.id).el.hidden=!app.name.toLowerCase().includes(query);
+  stage.classList.toggle('filtering',!!query);
+  lastSort=-1;
+  draw(resumeAt,performance.now());
+  placeCallouts();
+}
+searchDemo.oninput=refreshDemoRows;
+const density=stage.querySelectorAll('.demo-density button');
+density.forEach((button,i)=>button.onclick=()=>{
+  density.forEach(b=>b.setAttribute('aria-pressed',b===button));
+  ROW_H=i?50:38;
+  rowsEl.style.setProperty('--demo-height',ROW_H+'px');
+  refreshDemoRows();
+});
+const options=document.getElementById('demoOptions');
+document.getElementById('demoColumns').onclick=()=>{
+  options.returnValue='';
+  options.querySelector('form').elements.view.value=stage.classList.contains('latency')?'latency':'traffic';
+  options.showModal();
+};
+options.onclose=()=>{
+  if (options.returnValue!=='apply') return;
+  stage.classList.toggle('latency',options.querySelector('form').elements.view.value==='latency');
+  placeCallouts();
+};
+document.getElementById('demoClose').onclick=()=>sheet.close();
+sheet.onclose=play;
+sheet.onclick=e=>{if(e.target===sheet && e.clientX<sheet.getBoundingClientRect().left)sheet.close();};
+
+const pauseMonitor=document.getElementById('demoPause');
+const latency=document.getElementById('demoLatency');
+latency.setAttribute('d',Array.from({length:101},(_,i)=>(i?'L':'M')+i*5+' '+(34+4*Math.sin(i*.8)+3*Math.cos(i*2.7)-(i===45?17:0))).join(' '));
+pauseMonitor.onclick=()=>{
+  const paused=latency.classList.toggle('paused');
+  pauseMonitor.textContent=paused?'Resume':'Pause';
+  document.getElementById('demoHealth').textContent=paused?'Paused · Last reading':'Responding';
+};
+const runDemo=document.getElementById('demoRun');
+const demoPhase=document.getElementById('demoPhase');
+const meters=stage.querySelectorAll('.demo-speeds progress');
+let timer;
+function cancelDemo() {
+  clearInterval(timer);
+  timer=null;
+  runDemo.textContent='Run sample test';
+  demoPhase.textContent='Sample cancelled';
+}
+runDemo.onclick=()=>{
+  if(timer){cancelDemo();return;}
+  runDemo.textContent='Cancel';
+  let step=0;
+  meters.forEach(m=>{m.value=0;m.previousElementSibling.textContent='—';});
+  demoPhase.textContent='Connecting · Simulated data only';
+  timer=setInterval(()=>{
+    const up=step>=7, index=step%7;
+    const meter=meters[Number(up)];
+    meter.value=index+1;
+    meter.previousElementSibling.textContent=(up?[36,41,45,49,52,54,56.7]:[46,59,67,72,76,79,80.7])[index]+' Mbps';
+    demoPhase.textContent=(up?'Upload':'Download')+' · '+meter.value+' of 7 transfers';
+    if(++step===14){cancelDemo();demoPhase.textContent='Sample complete · Simulated data only';}
+  },330);
+};
 function openRelease() {
   const entry = document.getElementById(location.hash.slice(1));
   if (entry?.matches('#release-notes details')) entry.open = true;
@@ -325,3 +407,25 @@ new IntersectionObserver(entries => {
 }, { threshold: 0.15 }).observe(stage);
 document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
 reduce.addEventListener('change', () => { if (reduce.matches) { stop(); poster(); } else play(); });
+
+// Open the same capture used by the responsive crop, including its light variant.
+const photo=document.createElement('dialog');
+photo.className='capture-view';
+photo.setAttribute('aria-label','Full dashboard screenshot');
+photo.innerHTML='<form method="dialog"><button aria-label="Close screenshot">✕</button></form><img alt="">';
+document.body.append(photo);
+photo.onclick=e=>{if(e.target===photo)photo.close();};
+for(const crop of document.querySelectorAll('.shot .crop')){
+  const source=crop.querySelector('img');
+  const expand=document.createElement('button');
+  expand.className='expand-capture';
+  expand.setAttribute('aria-label','Enlarge screenshot. '+source.alt);
+  expand.innerHTML='<span aria-hidden="true">⤢</span>';
+  expand.onclick=()=>{
+    const full=photo.querySelector('img');
+    full.src=source.currentSrc||source.src;
+    full.alt=source.alt;
+    photo.showModal();
+  };
+  crop.append(expand);
+}

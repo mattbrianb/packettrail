@@ -34,7 +34,7 @@ const system = {
   disks: [{ mount: 'C:\\', label: 'System', fs: 'NTFS', total: 1e12, free: 640e9, pct: 36 }],
   procs: apps.map((a, i) => ({ pid: Number(a.pids), name: a.name, path: a.path, cpu: 5 / (i + 1), mem: Math.round(1.3e9 / (i + 1)), io: 1e6 / (i + 1), threads: 24 + i, handles: 300 + i * 16, app: a.key, netIn: a.rateIn, netOut: a.rateOut })),
 };
-const status = { app: 'packettrail', version: '1.2.0', copyright: '© 2026 Matthew Burnett', os: 'windows', arch: 'amd64', hostname: 'DEMO-PC', capture: { backend: 'demo', mode: 'full', privileged: false, events: 42000, lost: 0 }, canElevate: false, dataDir: 'PacketTrail\\data', dbPath: 'PacketTrail\\data\\packettrail-demo.db', dbSize: 1.1e6, geo: { city: true, cityDate: '2026-11', asnDate: '2026-11' }, start: now - 2400, totalIn: 1.09e9, totalOut: 89.7e6, rateIn: 5.55e6, rateOut: 462500, listSep: ',', token: 'synthetic-fixture', exportDir: 'PacketTrail\\exports' };
+const status = { app: 'packettrail', version: '1.0.0', copyright: '© 2026 Matthew Burnett', os: 'windows', arch: 'amd64', hostname: 'DEMO-PC', capture: { backend: 'demo', mode: 'full', privileged: false, events: 42000, lost: 0 }, canElevate: false, dataDir: 'PacketTrail\\data', dbPath: 'PacketTrail\\data\\packettrail-demo.db', dbSize: 1.1e6, geo: { city: true, cityDate: '2026-11', asnDate: '2026-11' }, start: now - 2400, totalIn: 1.09e9, totalOut: 89.7e6, rateIn: 5.55e6, rateOut: 462500, listSep: ',', token: 'synthetic-fixture', exportDir: 'PacketTrail\\exports' };
 
 function fixture(url) {
   switch (url.pathname) {
@@ -102,6 +102,7 @@ try {
   for (const tab of ['apps', 'ips', 'monitors', 'system']) {
     await navigate(`${baseUrl}/?notour&tab=${tab}`);
     await evaluate(`applyTheme('dark', false)`);
+    if (tab === 'monitors') await evaluate("document.querySelector('.mon-timeline').open = true");
     await pause(500);
     await screenshot(join(root, 'docs', 'assets', `${tab}-dark.png`));
     if (tab === 'apps') { await screenshot(join(root, 'docs', 'assets', 'overview-dark.png')); await evaluate(`applyTheme('light', false)`); await pause(500); await screenshot(join(root, 'docs', 'assets', 'apps-light.png')); }
@@ -110,6 +111,7 @@ try {
   // Reproduce narrow ASN bands with long organisation names in the actual renderer.
   await navigate(`${baseUrl}/?notour&tab=tools`);
   const pathChecks = await evaluate(`(() => {
+    document.querySelector('[data-kit=mtr]').click();
     const make = (ttl, addr, extra = {}) => ({ttl, addr, host: '', sent: 10, recv: 10, loss: 0, avg: 12, best: 10, worst: 14, ...extra});
     const hops = [make(1, '192.168.50.1', {scope: 'private', zone: 'lan'}), make(2, '192.168.1.1', {scope: 'private', zone: 'lan'}), make(3, '10.123.16.1', {scope: 'private', zone: 'lan'}), make(4, '203.0.113.4', {asn: 61092, asOrg: '123 Network Organisation With A Very Long Name'}), make(5, '203.0.113.5', {asn: 36994, asOrg: 'Vodacom Network Organisation With A Very Long Name'}), make(6, '203.0.113.6', {asn: 8075, asOrg: 'Microsoft Corporation'})];
     const panel = document.querySelector('#toolPanel');
@@ -133,7 +135,7 @@ try {
   console.log('Path labels and complete organisation tooltips verified:', JSON.stringify(pathChecks.labels));
   const scrollChecks = await evaluate(`(() => {
     const panel = document.querySelector('#toolPanel');
-    panel.innerHTML = '<div id="scroll-regression" style="width:500px"></div>';
+    panel.innerHTML = '<div id="scroll-regression" style="width:320px"></div>';
     const diag = new Diag(document.querySelector('#scroll-regression'), '203.0.113.20');
     const hops = Array.from({length:20}, (_, i) => ({ttl:i+1,addr:'203.0.113.'+(i+1),asn:64500+i,asOrg:'Example Network',sent:10,recv:10,loss:0,last:12,avg:12,best:10,worst:14,stdev:1}));
     for (const kind of ['mtr', 'trace']) {
@@ -143,7 +145,7 @@ try {
       diag.render();
       const path = diag.body.querySelector('.path-strip');
       const table = diag.body.querySelector('.diag-scroll');
-      if (path.scrollWidth <= path.clientWidth || table.scrollWidth <= table.clientWidth) throw new Error('Fixture must overflow');
+      if (path.scrollWidth <= path.clientWidth || table.scrollWidth <= table.clientWidth) throw new Error('Fixture must overflow '+[path.clientWidth,path.scrollWidth,table.clientWidth,table.scrollWidth]);
       for (const x of [240, 80, 300, 0]) {
         path.scrollLeft = x; table.scrollLeft = x;
         const before = [path.scrollLeft, table.scrollLeft];
