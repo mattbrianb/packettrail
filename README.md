@@ -272,14 +272,17 @@ before submitting a test.
 
 #### Speed test
 
-Cloudflare selects the test server automatically. The download and upload
+Select **Run speed test** to start. Cloudflare selects the test server automatically. The download and upload
 charts and progress bars show each direction separately.
 
 Cloudflare uses **sampled throughput**. It reports the 90th percentile of
-seven transfers per direction, using about 62 MB in total.
+seven transfers per direction, using about 62 MB in total. The result reflects
+the faster samples in each direction. The live chart shows the running rate,
+so the last point can differ from the reported speed.
 
 To test a specific server, select **Custom iperf3 server** and enter its host
-and port. Windows packages include the client. Install iperf3 separately on
+and port. Each direction runs for 10 seconds and reports average throughput.
+Windows packages include the client. Install iperf3 separately on
 macOS and Linux. Use `--iperf3` to specify its absolute path.
 
 ## Path quality, peering and monitors

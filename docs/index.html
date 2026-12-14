@@ -158,6 +158,7 @@
           </div>
           <div class="demo-panel" data-panel="tools" hidden>
             <div class="demo-controls"><strong>Internet speed test</strong><button id="demoRun">Run sample test</button></div>
+            <p>Cloudflare · 7 transfers each way · 90th percentile</p>
             <p id="demoPhase" role="status">Ready to test · Simulated data only</p>
             <div class="demo-speeds"><div>↓ Download<b>—</b><progress max="7" value="0" aria-label="Sample download"></progress></div>
             <div>↑ Upload<b>—</b><progress max="7" value="0" aria-label="Sample upload"></progress></div></div>
@@ -471,7 +472,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
       <li>Explore peering and routes, monitor latency and packet loss, and check system resources. Paused monitors keep their last reading.</li>
       <li>Run Ping, MTR, Traceroute or TCP ping. Compare local Ping, DNS and HTTPS results with Globalping probes.</li>
       <li>Choose Globalping probes by city, country or a combination such as <code>AS8075+ZA</code>, subject to availability.</li>
-      <li>Measure download and upload separately with Cloudflare or a custom iperf3 server. Cloudflare reports the 90th percentile across seven transfers each way by default.</li>
+      <li>Measure download and upload separately with Cloudflare or a custom iperf3 server. Cloudflare runs seven transfers each way (62 MB total) and reports the 90th percentile for each direction.</li>
       <li>Set app upload limits and end individual processes on Windows. Both Windows packages include iperf3.</li>
     </ul>
   </details>
