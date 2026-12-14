@@ -57,6 +57,12 @@ func (s *Server) globalping(ctx context.Context, method, path string, body io.Re
 	if res.StatusCode == http.StatusTooManyRequests {
 		return fmt.Errorf("Globalping rate limit reached. Try again later.")
 	}
+	if res.StatusCode == http.StatusUnprocessableEntity {
+		var problem struct{ Error struct{ Type string } }
+		if json.NewDecoder(io.LimitReader(res.Body, 8192)).Decode(&problem) == nil && problem.Error.Type == "no_probes_found" {
+			return fmt.Errorf("Globalping has no available probes matching this selection. Try another network or location.")
+		}
+	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		return fmt.Errorf("Globalping returned HTTP %d. Check the target and locations.", res.StatusCode)
 	}
