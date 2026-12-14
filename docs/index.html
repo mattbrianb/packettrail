@@ -353,7 +353,7 @@
       <div class="dl-head">
         <div>
           <h2>Download PacketTrail</h2>
-          <p data-for="windows">Windows 10 or 11 · 64-bit. Close PacketTrail before a manual reinstall.</p>
+          <p data-for="windows">Windows 10 or 11 · 64-bit.</p>
           <p data-for="macos">Free and open source. One line in Terminal puts PacketTrail in Applications and opens it, subject to your Mac’s security settings.</p>
           <p data-for="linux">Free, portable and open source. Extract it anywhere and run <span class="cmd-inline"><code id="inline-command-0">./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-0" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. Nothing to install.</p>
         </div>
@@ -370,7 +370,6 @@
           </div>
           <span class="fine">PowerShell command for a direct download. Check its SHA-256 below before running it. Security software and device policy may still block the file.</span>
           </details>
-          <details><summary>Updating or reinstalling?</summary><p>Your history and offline databases stay in your user folder. An update launched inside PacketTrail closes the app for you.</p></details>
         </div>
         <div class="dl-main" data-for="macos">
           <div class="cmd">
@@ -468,14 +467,12 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
   <details id="v1.0.0" open>
     <summary>v1.0.0 <span>Official release</span></summary>
     <ul>
-      <li>Already using 1.0.0? Close PacketTrail and reinstall manually to get this update. The version number is unchanged.</li>
-      <li>Start Globalping with no locations selected. Combine an ASN and a country using <code>AS8075+ZA</code>.</li>
-      <li>Choose column presets, switch row density, clear filters and select diagnostic sample counts directly. Paused monitors retain the last reading. Download and upload have separate progress bars.</li>
-      <li>Monitor live traffic by application, IP address and network, and export results to CSV.</li>
-      <li>Run network diagnostics and compare local DNS and HTTPS results with Globalping probes.</li>
-      <li>Measure throughput with Cloudflare or a custom iperf3 server. Windows downloads include iperf3.</li>
-      <li>Cloudflare speed tests default to sampled throughput and report the 90th percentile across seven transfers each way. Sustained mode remains available for measuring average throughput.</li>
-      <li>Manage processes and upload limits on Windows.</li>
+      <li>See live traffic by app, remote IP and network. Open a resizable details panel, choose columns and row density, and export filtered results to CSV.</li>
+      <li>Explore peering and routes, monitor latency and packet loss, and check system resources. Paused monitors keep their last reading.</li>
+      <li>Run Ping, MTR, Traceroute or TCP ping. Compare local Ping, DNS and HTTPS results with Globalping probes.</li>
+      <li>Choose Globalping probes by city, country or a combination such as <code>AS8075+ZA</code>, subject to availability.</li>
+      <li>Measure download and upload separately with Cloudflare or a custom iperf3 server. Cloudflare reports the 90th percentile across seven transfers each way by default.</li>
+      <li>Set app upload limits and end individual processes on Windows. Both Windows packages include iperf3.</li>
     </ul>
   </details>
 </section>

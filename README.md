@@ -1,50 +1,73 @@
 # PacketTrail
 
-By Matthew Burnett · version 1.0.0 · MIT licence ·
-**[Website](https://mattbrianb.github.io/packettrail/)** ·
-**[Download](https://github.com/mattbrianb/packettrail/releases/latest)** ·
-**[Donate](https://paypal.me/matthewbrianburnett)**
+By Matthew Burnett · v1.0.0 · MIT licence
 
-![PacketTrail showing live traffic per application](docs/assets/overview-dark.png)
+PacketTrail shows which apps are using your connection, where their traffic
+goes and how much data moves in each direction. Select an app to inspect its
+connections, trace a route or track latency over time.
 
-A portable per-application network traffic monitor. It shows which apps on a
-PC talk to which remote IP addresses, how much data goes each way, and who
-those IPs belong to: country, city, ASN and organisation, reverse DNS, and the
-hostname the app actually looked up.
+**[Download PacketTrail](https://mattbrianb.github.io/packettrail/#download)** ·
+[Try the interactive demo](https://mattbrianb.github.io/packettrail/#demo) ·
+[Official release and checksums](https://github.com/mattbrianb/packettrail/releases/tag/v1.0.0) ·
+[Donate](https://paypal.me/matthewbrianburnett)
 
-- One self-contained executable per platform. Nothing to install, no runtime
-  needed, no cgo.
-- Windows 10/11 x64 is the primary target. Linux and macOS builds are included
-  (see [Linux and macOS](#linux-and-macos)).
-- Location and ASN lookups are offline (DB-IP Lite databases) and cached.
-  What leaves the PC: reverse-DNS queries to your configured DNS server;
-  anonymous PeeringDB lookups by AS number (Peering tab); the probes you start
-  (diagnostics, monitors, route map, and a few ICMP probes towards 1.1.1.1
-  for ISP detection, at most every 6 hours); and the free DB-IP Lite GeoIP
-  databases (about 135 MB), included in the Windows installer. Updates
-  refresh after an app upgrade or when you click *Settings → Download latest*. On macOS and
-  Linux, use that button once if the databases are missing. PacketTrail also
-  checks its public GitHub release metadata at launch and every 12 hours;
-  update files download only after you choose them in Settings.
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/apps-light.png">
+  <img src="docs/assets/apps-dark.png" alt="Applications ranked by live traffic, with download and upload charts above the table">
+</picture>
+
+<details>
+<summary>Explore Remote IPs, Monitors and System with sample data</summary>
+
+**Remote IPs** groups connections by destination so you can see which apps share a server.
+
+![Remote IPs with hostnames, network owners and traffic totals](docs/assets/ips-dark.png)
+
+**Monitors** records latency and packet loss while you use other tabs.
+
+![Monitors with an expanded latency timeline](docs/assets/monitors-dark.png)
+
+**System** helps you check whether the computer is under load when the network feels slow.
+
+![System dashboard showing resource use and network activity](docs/assets/system-dark.png)
+
+</details>
+
+## Choose a download
+
+| Platform | Available builds |
+|---|---|
+| [Windows 10 or 11](#quick-start-windows) | x64 installer with offline GeoIP data or portable ZIP. Both include iperf3. |
+| [macOS](#linux-and-macos) | Apple silicon and Intel ZIPs, or the Terminal installer |
+| [Linux](#linux-and-macos) | x64 and ARM64 archives. The desktop window uses WebKitGTK 4.1. |
+
+Windows is the primary platform. Capture details depend on your operating
+system and permissions. See [Linux and macOS](#linux-and-macos) for differences.
+
+## What stays on your computer
+
+PacketTrail stores traffic history locally. Country, city and network lookups
+use local databases. If the files are missing, use **Settings → Download latest**.
+PacketTrail also checks for database refreshes after upgrades.
+
+Reverse DNS uses your resolver. Peering lookups send AS numbers to PeeringDB.
+ISP detection can probe 1.1.1.1. PacketTrail checks GitHub for releases at
+launch and every 12 hours. Diagnostics and monitors contact their targets.
+Globalping uses an online probe directory and sends your test parameters to
+the service when you run a comparison. Speed tests transfer data to and from
+Cloudflare or your chosen iperf3 server.
 
 ## Quick start (Windows)
 
 1. Download `packettrail-windows-x64-setup.exe` from the
-   [latest release](https://github.com/mattbrianb/packettrail/releases/latest)
-   and run the installer. **Close PacketTrail before a manual reinstall.** If
-   Setup says it cannot replace `packettrail.exe`, cancel Setup, close the
-   PacketTrail window, end any remaining PacketTrail process in Task Manager,
-   then run Setup again. Do not skip the executable. Setup includes offline
-   GeoIP databases and preserves
-   your data when you install an update. The ZIP remains available as an
-   alternative, but it does not include the databases.
+   [official release](https://github.com/mattbrianb/packettrail/releases/tag/v1.0.0).
    In PowerShell you can download the installer directly:
 
    ```powershell
    curl.exe -fL --retry 3 -O https://github.com/mattbrianb/packettrail/releases/latest/download/packettrail-windows-x64-setup.exe
    ```
 
-   Verify its SHA-256 against the published `SHA256SUMS.txt` before running it.
+   Verify its SHA-256 against the published `SHA256SUMS.txt` and run the installer if the hashes match.
    A command-line download may help when a browser download fails; it does not
    bypass security software or computer policy.
 2. Open PacketTrail from the Start menu. If Windows warns or blocks it, read
@@ -106,13 +129,18 @@ leaves the PC, troubleshooting, and a button to replay the tour.
 | Toolbar | Capture status (with an inline *Restart as administrator* button when byte counts are unavailable), period (*Live, 1H, 24H, 7D, 30D, All*), bps ↔ B/s, appearance (*System, Light, Dark*), help, settings |
 | Overview | Current download and upload rate with totals, plus the traffic chart. *Live* shows per-second traffic for the last 5 minutes; other periods show the average rate over the period for all apps. Hover the chart for exact values. |
 | **Applications** | Every process with network activity, with its own icon (extracted from the executable on Windows), 60-second sparkline, PIDs, current ↓/↑ rate and the combined **Total rate** (sort by it to catch whatever is using the most bandwidth right now; it re-sorts live), bytes down/up/total, number of remote IPs and endpoints, first and last seen. Click an app to open its details. |
-| App detail | Slides in from the right over the list, like a sub-window, while the app list stays visible on the left. Click another app to switch. Click the same app again, anywhere outside the panel, the ✕ or Esc to close it; the toolbar (period, units, appearance) leaves it open. Shows the app's rates, totals, RTT and loss as tiles, its traffic chart, and **every remote IP / port** it talked to: protocol, direction, DNS hostname, rates, bytes, path quality, country, city, ASN, AS organisation, reverse DNS, first and last seen. |
+| App detail | Resize the side panel by dragging its edge. Scroll through connections independently of the application list. Click another app to switch. Click the same app again, anywhere outside the panel, the ✕ or Esc to close it; the toolbar (period, units, appearance) leaves it open. Shows the app's rates, totals, RTT and loss as tiles, its traffic chart, and **every remote IP / port** it talked to: protocol, direction, DNS hostname, rates, bytes, path quality, country, city, ASN, AS organisation, reverse DNS, first and last seen. |
 | **Remote IPs** | The same, aggregated per remote IP across all apps, with country flags, the apps and ports involved. *Hide LAN / private* removes RFC 1918, CGNAT, link-local and similar ranges. Click a row for full details. |
 | **Networks (ASN)** | Traffic aggregated per ASN, with countries, IP count and apps. Click a row to see which of the network's prefixes and IPs carry your traffic. Useful for routing and peering decisions. |
 | **Peering**, **Monitors** | See [Path quality, peering and monitors](#path-quality-peering-and-monitors). |
-| **Tools** | Run MTR, traceroute, ping or a TCP port check to **any** IP address or hostname, including ones this PC hasn't talked to. See [Tools tab](#tools-tab). |
+| **Tools** | Run local diagnostics, compare Globalping probes, measure throughput and manage Windows upload limits. See [Tools tab](#tools-tab). |
 | **System** | CPU, memory, disks, network adapters, the TCP/IP stack and processes, with a list of things worth checking. See [System monitor](#system-monitor). |
 
+- **Search** with Ctrl+K (⌘K on macOS). Use a table's filter to narrow the current view.
+- **Columns** lets you select individual fields or use presets such as
+  *All*, *Traffic* and *Latency* where available. Apply your selection to
+  update the table. **Density** beside **Export CSV** switches between
+  *Compact* and *Comfortable* rows.
 - **Period:**
   - *This session (live)* is in-memory data since the monitor started; tables
     refresh every 2 s.
@@ -143,7 +171,7 @@ leaves the PC, troubleshooting, and a button to replay the tour.
   - For a network: the prefixes carrying your traffic and its busiest IPs.
     Click one of those IPs to jump to it.
   - Press Esc to close. Nothing opens an external website.
-- **Diagnostics:** every IP panel has *MTR*, *Traceroute*, *Ping* and *TCP port* tools.
+- **Diagnostics:** every IP panel has *MTR*, *Traceroute*, *Ping* and *TCP ping* tools.
   To test an address that isn't in the tables, use the [Tools tab](#tools-tab).
   - **MTR** probes every hop each second and keeps loss, last, avg, best,
     worst and stdev per hop. Each hop shows its reverse DNS, ASN,
@@ -161,7 +189,7 @@ leaves the PC, troubleshooting, and a button to replay the tour.
     inside the network whose hops surround it, or as **Private IPs** when
     the networks on each side differ.
   - **Ping** shows loss, min/avg/max and jitter, with an RTT bar strip.
-  - **TCP port** times the TCP handshake to a port, for paths that filter
+  - **TCP ping** times the TCP handshake to a port, for paths that filter
     ICMP. It defaults to the port the app used.
   - *Copy results* gives an mtr-style text report.
   - Probes go only to the IP you chose, and a run stops when you close the
@@ -218,26 +246,44 @@ leaves the PC, troubleshooting, and a button to replay the tour.
 
 ### Tools tab
 
-Type an IP address or hostname and press Enter (or click *Test*). The test
-you used last (MTR the first time) starts straight away. Switch between MTR,
-traceroute, ping and TCP port in the Diagnostics card.
+Choose a one-off test in the sidebar. For ongoing checks, use [Monitors](#monitors).
+Ping, MTR and TCP ping offer 1, 4, 10, 20 or 30 samples or rounds.
 
-- **What you can type:** an IPv4 or IPv6 address, a hostname, either with a
-  port (`1.1.1.1:53`, `[2001:db8::1]:443`, `example.com:8443`; the port is
-  used by the TCP check), or a pasted URL (`https://example.com/path` tests
-  `example.com`).
-- **Hostnames** are resolved with this PC's normal DNS resolver. If a name
-  has several addresses, they are listed above the results (IPv4 first) and
-  the first is tested; click another to test that one instead.
-- **Below the test:** the same details as any IP panel: reverse DNS, routed
-  network, ASN and location, plus any traffic this PC has had with the IP in
-  the selected period.
-- **Recent:** the last 8 targets you tested, one click to run again. They are
-  kept in this app's local storage; *Clear* removes them.
-- **From a monitor:** the MTR button on a monitor card opens the Tools tab and
-  starts MTR to that target (a TCP check for TCP monitors).
-- A test keeps running if you switch to another tab, until it finishes, you
-  click *Stop*, or you start a new test.
+| Tool | How to use it |
+|---|---|
+| Ping | Enter up to three IP addresses or hostnames, separated by commas, to compare latency and loss. |
+| MTR | Run several rounds to see whether loss or delay at a hop continues to the destination. |
+| Traceroute | Trace the path once. Explore the hops in [Path, Map or Globe](#route-geography). |
+| TCP ping | Enter a host and port (1–65535), or paste `example.com:443`. PacketTrail checks that the port accepts connections before timing TCP handshakes. If it cannot connect, it stops and explains why. |
+| Globalping | Compare results from remote probes with the view from your computer where supported. |
+| Speed test | Measure download and upload separately and compare recent results. |
+| App bandwidth limits (Windows) | Right-click an application and choose **Set upload limit**. Review or reset individual limits or all PacketTrail limits here. Windows clears them at restart. |
+
+#### Globalping
+
+Choose Ping, Traceroute, MTR, DNS or HTTPS and enter a public target.
+Locations start empty. Choose a city or country, or enter `AS8075+ZA` to
+request probes on Microsoft's network in South Africa. Both conditions
+must match. Availability depends on which probes are online.
+
+Select up to 10 remote probes. Ping, DNS and HTTPS also run from **This PC**
+so you can compare local and remote results. Review **What gets shared?**
+before submitting a test.
+
+#### Speed test
+
+Cloudflare selects the test server automatically. The download and upload
+charts and progress bars show each direction separately.
+
+- **Sampled throughput** is the default. It reports the 90th percentile of
+  seven transfers per direction, using about 62 MB in total.
+- **Sustained** measures the average over up to 10 seconds per direction.
+  Each phase ends early if it reaches 50 MB downloaded or 250 MB uploaded.
+- **Fixed transfer sizes** let you choose 7, 28, 70, 140 or 280 MB in total.
+
+To test a specific server, select **Custom iperf3 server** and enter its host
+and port. Windows packages include the client. Install iperf3 separately on
+macOS and Linux. Use `--iperf3` to specify its absolute path.
 
 ## Path quality, peering and monitors
 
@@ -309,8 +355,7 @@ The **Peering** tab shows how your traffic leaves your network.
 
 ### Monitors
 
-The **Monitors** tab keeps pinging chosen targets in the background,
-smokeping-style, even when you're looking at other tabs.
+Monitors keep checking targets while you use other tabs. Expand a monitor to inspect its timeline. Pausing keeps the last reading visible.
 
 - **Adding monitors:** type an IP or hostname and choose *Ping* (ICMP) or
   *TCP* (handshake to a port), with an interval of 1–30 s. You can also click
@@ -369,6 +414,9 @@ bad. It samples every 2 s in the background and keeps 15 minutes of history.
   set), I/O rate, threads and handles. The capture adds each process's own
   network rate. Searchable, sortable and exportable like the other tables.
 
+On Windows, right-click an eligible process outside demo mode and choose **End process**. Check the name
+and PID before confirming. Unsaved work in that process may be lost.
+
 Where the figures come from:
 
 | | Windows | Linux | macOS |
@@ -380,7 +428,7 @@ Where the figures come from:
 | TCP / UDP stack | `GetTcpStatisticsEx`, `GetUdpStatisticsEx` | `/proc/net/snmp` | `netstat -s` |
 | Processes | `NtQuerySystemInformation` | `/proc/<pid>` | `ps` |
 
-None of this needs admin rights. On Linux, other users' process I/O and paths
+Viewing these system metrics does not require admin rights. On Linux, other users' process I/O and paths
 need root.
 
 ## Command-line options
@@ -400,6 +448,9 @@ packettrail.exe [options]
                    (shows the computer name as DEMO-PC, for screenshots)
   --no-geoip-download
                    skip automatic GeoIP refresh after upgrading
+  --iperf3 PATH    absolute path to the iperf3 client
+  --install        Linux only, add the application menu entry
+  --uninstall      Linux only, remove the application menu entry
   --version
 ```
 
@@ -408,7 +459,7 @@ instance's dashboard in your browser instead of starting a second capture. The d
 listens on `127.0.0.1` only. It rejects requests with a foreign `Host` header
 and cross-site POSTs.
 
-## Resource use (measured on this PC)
+## Resource use (example measurements)
 
 | | RAM (private) |
 |---|---|
@@ -454,13 +505,12 @@ Use `--data DIR` to choose another folder.
 
 | File | Purpose |
 |---|---|
-| `packettrail.db` | SQLite history. Tables: `apps`, `flows` (5-minute buckets per app × protocol × remote IP × port × direction, hourly after 2 days), `app_series` (per-app per-minute totals), `ipinfo` (cached reverse DNS and DNS names), `monitors` and `monitor_series` (per-minute results), `peeringdb` (cached records), `meta` (settings such as your own AS numbers). `flows` also holds retransmitted bytes, RTT sums and download-loss counters. Older databases are upgraded automatically on start. Open it with any SQLite tool for your own queries. |
+| `packettrail.db` | SQLite history. Tables: `apps`, `flows` (5-minute buckets per app × protocol × remote IP × port × direction, hourly after 2 days), `app_series` (per-app per-minute totals), `ipinfo` (cached reverse DNS and DNS names), `monitors` and `monitor_series` (per-minute results), `peeringdb` (cached records), `meta` (settings such as your own AS numbers). `flows` also holds retransmitted bytes, RTT sums and download-loss counters. Open it with any SQLite tool for your own queries. |
 | `dbip-city-lite.mmdb`, `dbip-asn-lite.mmdb` | Offline GeoIP and ASN databases. Use *Settings → Download latest* to update them (published monthly). MaxMind `GeoLite2-City.mmdb` / `GeoLite2-ASN.mmdb` are used instead if the DB-IP files are absent. |
 | `packettrail.log` | Start-up and error log |
 | `webview2\` | Cache of the built-in window |
 
-To move the monitor to another PC, copy the folder. To remove it, delete the
-folder.
+Close PacketTrail before copying the folder to another PC. Deleting the folder removes your local history and settings.
 
 ## How it works
 
@@ -606,7 +656,7 @@ Third-party components:
 
 ## Building from source
 
-The repository includes everything needed to rebuild except the toolchain.
+The Go build produces five native binaries. Windows packaging also downloads and verifies the bundled iperf3 client using `scripts/stage-iperf3.ps1`.
 
 ```powershell
 .\build.ps1            # vet + tests + build all five targets into .\dist
@@ -647,7 +697,7 @@ Website screenshots can be regenerated with `node tools/screenshots.mjs`
 (Node.js 22+ and Chrome). They use synthetic fixtures and never read live
 traffic. The same command checks the website at desktop and mobile sizes.
 
-### Route geography
+## Route geography
 
 MTR and traceroute offer Path and Map views. The map uses the installed City database and bundled Natural Earth outlines; it needs no account, map service or extra geolocation requests. Zoom, drag or use arrow keys to pan, and select a hop for its address, ASN, organisation, location, latency and loss. Live updates preserve the map view. Private, unanswered and unlocated hops stay unmapped. IP locations are approximate; connecting lines do not describe physical cables.
 
