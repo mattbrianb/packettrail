@@ -364,12 +364,14 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
 .stage.filtering .callout,.stage:has(.w-row:is(:hover,:focus-visible)) .callout {visibility:hidden;}
 #demoSheet {margin:auto 2vw auto auto;max-width:min(440px,96vw);width:100%;max-height:90dvh;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--edge);border-radius:12px;padding:20px;box-shadow:var(--shadow);}
 #demoSheet::backdrop {background:#0006;}
+#demoSheet h2 {font-size:17px;margin:0;overflow-wrap:anywhere;}
 #demoSheet h3 {border-top:1px solid var(--hair);padding-top:16px;font-size:14px;margin:16px 0 6px;}
 #demoSheet p,.demo-panel p {color:var(--text-2);}
 .demo-panel details svg {height:84px;background:var(--fill);border-radius:6px;}
 #demoLatency.paused {stroke:var(--text-3);}
 .demo-speeds {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.demo-speeds div {border:1px solid var(--edge);border-radius:8px;padding:12px;min-width:0;}
+.demo-speeds div {padding-block:12px;min-width:0;}
+.demo-speeds div+div {padding-inline-start:12px;border-inline-start:1px solid var(--hair);}
 .demo-speeds b {display:block;margin:12px 0;font-size:clamp(16px,3cqw,25px);color:var(--rx-ink);}
 .demo-speeds progress {width:100%;accent-color:var(--rx-ink);}
 .demo-speeds div+div b {color:var(--tx-ink);}
