@@ -1460,8 +1460,8 @@ button.process-section-label { background:transparent; color:inherit; font:inher
 #speedEdge { color: var(--text-2); border: 1px solid var(--edge); border-radius: 6px; padding: 4px 8px; }
 .speed-card { width: min(100%, 640px); padding: 16px; border-radius: 9px; border: 1px solid var(--edge); }
 .speed-line { justify-content: space-between; margin-bottom: 12px; }
-#speedMode, #speedServer { width: min(260px, 100%); max-width: none; }
-#speedModeField, .speed-server .tool-run-field { flex-wrap: wrap; max-width: 100%; }
+#speedServer { width: min(260px, 100%); max-width: none; }
+.speed-server .tool-run-field { flex-wrap: wrap; max-width: 100%; }
 #speedModeNote { margin-block: 0; }
 .speed-card:not([data-phase=latency],[data-phase=download],[data-phase=upload]) #speedProgress { display: none; }
 #speedLive { color: var(--text-2); font-variant-numeric: tabular-nums; }

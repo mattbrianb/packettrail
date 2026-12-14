@@ -275,11 +275,8 @@ before submitting a test.
 Cloudflare selects the test server automatically. The download and upload
 charts and progress bars show each direction separately.
 
-- **Sampled throughput** is the default. It reports the 90th percentile of
-  seven transfers per direction, using about 62 MB in total.
-- **Sustained** measures the average over up to 10 seconds per direction.
-  Each phase ends early if it reaches 50 MB downloaded or 250 MB uploaded.
-- **Fixed transfer sizes** let you choose 7, 28, 70, 140 or 280 MB in total.
+Cloudflare uses **sampled throughput**. It reports the 90th percentile of
+seven transfers per direction, using about 62 MB in total.
 
 To test a specific server, select **Custom iperf3 server** and enter its host
 and port. Windows packages include the client. Install iperf3 separately on

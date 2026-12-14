@@ -354,19 +354,8 @@
           <label class="tool-run-field">Hostname or IP <input class="field" id="speedHost" maxlength="253" placeholder="iperf.example.com" required></label>
           <label class="tool-run-field">Port <input class="field" id="speedPort" type="number" value="5201" min="1" max="65535" required></label>
         </div>
-        <label class="tool-run-field" id="speedModeField">Test mode <select class="field" id="speedMode">
-          <option value="sampled" data-breakdown="Runs seven transfers each way (62 MB total) and reports the 90th percentile.">Sampled throughput (90th percentile)</option>
-          <option value="sustained">Sustained (10 s each way)</option>
-          <optgroup label="Fixed transfer sizes">
-            <option value="7" data-breakdown="5 MB download + 2 MB upload">7 MB</option>
-            <option value="28" data-breakdown="20 MB download + 8 MB upload">28 MB</option>
-            <option value="70" data-breakdown="50 MB download + 20 MB upload">70 MB</option>
-            <option value="140" data-breakdown="100 MB download + 40 MB upload">140 MB</option>
-            <option value="280" data-breakdown="200 MB download + 80 MB upload">280 MB</option>
-          </optgroup>
-        </select></label>
-        <p class="row-note" id="speedModeNote">Runs seven transfers each way (62 MB total) and reports the 90th percentile.</p>
-        <details class="workspace-guide speed-help"><summary>How the results are measured</summary><p>Sampled throughput reports the 90th percentile across seven transfers each way. Sustained mode reports average throughput across its timed phases. The live traces show running transfer rates.</p></details><div class="speed-card" aria-labelledby="speedPhase"><div id="speedResultMethod" class="speed-result-method" hidden></div>
+        <p class="row-note" id="speedModeNote"></p>
+        <details class="workspace-guide speed-help"><summary>How the results are measured</summary><p>Cloudflare sorts seven speeds per direction and reports the 90th percentile, near the fast end of the results. iperf3 reports average throughput. The live traces show running transfer rates.</p></details><div class="speed-card" aria-labelledby="speedPhase"><div id="speedResultMethod" class="speed-result-method" hidden></div>
           <ol class="speed-stages" aria-label="Speed test phases"><li data-speed-stage="latency">Connecting</li><li data-speed-stage="download">Download</li><li data-speed-stage="upload">Upload</li><li data-speed-stage="done">Results</li></ol><div class="speed-line"><strong id="speedPhase" role="status">Ready to test</strong><span id="speedLive"></span></div>
 
           <dl class="kit-metrics">

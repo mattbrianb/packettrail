@@ -4328,21 +4328,20 @@ processDialog.addEventListener('close', async () => {
 });
 
 const speedRun = $('#speedRun'), speedCancel = $('#speedCancel');
-const speedMode = $('#speedMode'), speedServer = $('#speedServer');
+const speedServer = $('#speedServer');
 const speedHost = $('#speedHost'), speedPort = $('#speedPort');
 const speedHistory = [];
 function updateSpeedServer() {
   const custom = speedServer.value === 'custom';
   const cloudflare = speedServer.value === 'cloudflare';
   $('#speedCustom').hidden = !custom;
-  $('#speedModeField').hidden = !cloudflare;
   $('#speedServerAddress').hidden = custom;
   $('#speedServerAddress').textContent = cloudflare ? 'speed.cloudflare.com' : speedServer.value + ':5201';
   $('#speedModeNote').textContent = cloudflare
-    ? speedMode.selectedOptions[0].dataset.breakdown || 'Up to 10 seconds and 50 MB download and 250 MB upload.'
+    ? 'Sampled throughput (90th percentile) · 7 transfers each way · 62 MB total'
     : 'iperf3 runs for 10 seconds per direction. Data use depends on your connection.';
 }
-speedMode.onchange = updateSpeedServer;
+updateSpeedServer();
 speedServer.onchange = () => {
   updateSpeedServer();
   $('#speedEdge').hidden = true;
@@ -4387,9 +4386,8 @@ speedRun.onclick = async () => {
 
   card.dataset.phase = 'latency';
   const method = $('#speedResultMethod');
-  const sampled = !iperf && speedMode.value === 'sampled';
   const endpoint = iperf ? ((host.includes(':') ? '[' + host.replace(/^\[|\]$/g, '') + ']' : host) + ':' + port) : 'speed.cloudflare.com';
-  const measurement = sampled ? '90th percentile · 7 transfers per direction' : iperf ? 'iperf3 · average throughput' : speedMode.selectedOptions[0].textContent + ' · average throughput';
+  const measurement = iperf ? 'iperf3 · average throughput' : '90th percentile · 7 transfers per direction';
   const showMethod = edgeCode => {
     method.textContent = endpoint + (edgeCode ? ' · ' + edgeCode : '') + ' · ' + measurement;
   };
@@ -4397,7 +4395,7 @@ speedRun.onclick = async () => {
   method.hidden = false;
 
   speedAbort = new AbortController();
-  speedRun.disabled = speedMode.disabled = speedServer.disabled = speedHost.disabled = speedPort.disabled = true;
+  speedRun.disabled = speedServer.disabled = speedHost.disabled = speedPort.disabled = true;
   $('#speedDownTime').textContent = $('#speedUpTime').textContent = '';
   speedCancel.hidden = false;
   edge.hidden = true;
@@ -4448,14 +4446,14 @@ speedRun.onclick = async () => {
       progress.value = event.duration ? Math.min(100,100*event.seconds/event.duration) : 100*event.bytes/event.total;
       live.textContent = (event.duration ? Math.min(event.seconds,event.duration).toFixed(1)+' / '+event.duration+' s' : fmtBytes(event.bytes)+' / '+fmtBytes(event.total))+' · '+event.mbps.toFixed(1)+' Mbps';
     } else live.textContent = '';
-    if(sampled && progress && event.total && event.bytes!=null){
+    if(!iperf && progress && event.total && event.bytes!=null){
       const sample=event.bytes<=4e6 ? Math.ceil(event.bytes/1e6) : 4+Math.ceil((event.bytes-4e6)*3/(event.total-4e6));
       live.textContent=Math.max(1,Math.min(7,sample))+' of 7 transfers · '+event.mbps.toFixed(1)+' Mbps';
     }
     return event.phase === 'done';
   }
   try {
-    const response = await fetch('/api/speed-test?'+new URLSearchParams(iperf ? {mode:'sustained',server:'iperf3',host,port} : {mode:speedMode.value}),{method:'POST',headers:{'X-PacketTrail':'1'},signal:speedAbort.signal});
+    const response = await fetch('/api/speed-test?'+new URLSearchParams(iperf ? {mode:'sustained',server:'iperf3',host,port} : {mode:'sampled'}),{method:'POST',headers:{'X-PacketTrail':'1'},signal:speedAbort.signal});
     if (!response.ok) throw Error((await response.json()).error || 'Could not start the speed test.');
     const reader=response.body.getReader();
     const decoder=new TextDecoder();
@@ -4471,9 +4469,9 @@ speedRun.onclick = async () => {
       }
     } finally { await reader.cancel().catch(() => {}); }
     if (!completed) throw Error('The speed test ended before results were ready.');
-    recordSpeedResult(!iperf && speedMode.value === 'sampled' ? serverName+' · 90th percentile' : serverName,iperf ? (host.includes(':') && !host.startsWith('[') ? '['+host+']' : host)+':'+port : 'speed.cloudflare.com'+(edge.hidden ? '' : ' ('+edge.textContent.replace('Edge · ','')+')'));
+    recordSpeedResult(!iperf ? serverName+' · 90th percentile' : serverName,iperf ? (host.includes(':') && !host.startsWith('[') ? '['+host+']' : host)+':'+port : 'speed.cloudflare.com'+(edge.hidden ? '' : ' ('+edge.textContent.replace('Edge · ','')+')'));
   } catch (err) { card.dataset.phase = ''; setSpeedStage(''); status.textContent = err.name === 'AbortError' ? 'Test cancelled' : err.message; }
-  finally { speedAbort=undefined; speedRun.disabled=speedMode.disabled=speedServer.disabled=speedHost.disabled=speedPort.disabled=false; speedCancel.hidden=true; }
+  finally { speedAbort=undefined; speedRun.disabled=speedServer.disabled=speedHost.disabled=speedPort.disabled=false; speedCancel.hidden=true; }
 };
 $('#limitClose').onclick = () => limitDialog.close();
 async function saveLimit(kbps) {
