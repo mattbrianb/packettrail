@@ -1,0 +1,65 @@
+name: Desktop release checks
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./... && go test ./...
+      - name: Start the local dashboard and read its status
+        run: |
+          go build -o "$RUNNER_TEMP/packettrail" ./cmd/packettrail
+          "$RUNNER_TEMP/packettrail" --headless --demo --port 47819 --data "$RUNNER_TEMP/pt-data" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:47819/api/status | jq -e '.version == "1.0.0"'
+      - name: Check the speed test interface served by the app
+        run: |
+          "$RUNNER_TEMP/packettrail" --headless --demo --port 47820 --data "$RUNNER_TEMP/pt-speed" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:47820/ > "$RUNNER_TEMP/dashboard.html"
+          grep -q 'id="speedServer"' "$RUNNER_TEMP/dashboard.html"
+          ! grep -q 'id="speedMode"' "$RUNNER_TEMP/dashboard.html"
+      - name: Package and verify both Mac apps
+        if: runner.os == 'macOS'
+        run: |
+          bash scripts/macos-app.sh 1.0.0
+          for archive in dist/release/*.zip; do
+            ditto -x -k "$archive" "$RUNNER_TEMP/bundles"
+          done
+          for app in "$RUNNER_TEMP"/bundles/*/PacketTrail.app; do
+            codesign --verify --deep --strict "$app"
+            file "$app/Contents/MacOS/packettrail"
+            if [[ "$app" = *-arm64/* ]] || arch -x86_64 /usr/bin/true; then
+              "$app/Contents/MacOS/packettrail" --version | grep -F '1.0.0'
+            fi
+          done
+      - name: Check map, table and scrolling in native WebKit
+        if: runner.os == 'macOS'
+        timeout-minutes: 4
+        run: |
+          "$RUNNER_TEMP/packettrail" --headless --demo --port 47821 --data "$RUNNER_TEMP/webkit-test" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:47821/api/status > /dev/null
+          cat tools/wvrun/map-regression.js tools/wvrun/native-regression.js > "$RUNNER_TEMP/check.js"
+          go run ./tools/wvrun -lib "internal/platform/webviewlib/darwin_$(go env GOARCH)" \
+            -url "http://127.0.0.1:47821/?notour&tab=tools" -init "$RUNNER_TEMP/check.js" -timeout 60s | tee "$RUNNER_TEMP/check.log"
+          grep -q 'RESULT: macOS regressions passed' "$RUNNER_TEMP/check.log"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: macos-packages
+          path: dist/release/packettrail-macos-*.zip
+          if-no-files-found: error
+          retention-days: 1
