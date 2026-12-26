@@ -41,7 +41,7 @@ Use the collapsible sidebar for workspaces and Quick tools, or press **Ctrl+K** 
 
 | Platform | Available builds |
 |---|---|
-| [Windows 10 or 11](#quick-start-windows) | x64 installer with offline GeoIP data or portable ZIP. Both include iperf3. |
+| [Windows 10 or 11](#quick-start-windows) | x64 installer with offline GeoIP data or portable ZIP. Both use a built-in iperf3 client. |
 | [macOS](#linux-and-macos) | Apple silicon and Intel ZIPs, or the Terminal installer |
 | [Linux](#linux-and-macos) | x64 and ARM64 archives. The desktop window uses WebKitGTK 4.1. |
 
@@ -308,7 +308,7 @@ so the last point can differ from the reported speed.
 
 To test a specific server, select **Custom iperf3 server** and enter its host
 and port. Each direction runs for 10 seconds and reports average throughput.
-Windows packages include the client. Install iperf3 separately on
+On Windows the client runs inside Packet Trail. Install iperf3 separately on
 macOS and Linux. Use `--iperf3` to specify its absolute path.
 
 ## Path quality, peering and monitors
@@ -392,11 +392,14 @@ Monitors keep checking targets while you use other tabs. Expand a monitor to ins
   8.8.8.8), or **Monitor** in any IP's Diagnostics card.
 - **Each card** shows last, average, min/max, jitter and loss, plus a chart:
   a min–max band, the average line, and red marks for loss. The chart follows
-  the period selector: *Live* shows raw probes for the last ~10 minutes;
-  other periods show per-minute history from the database.
+  the period selector. *Live* plots up to 600 recent probes. The timeline
+  shows its duration. Live statistics and status cover the last five minutes.
+  Other periods use stored history.
 - **Overview:** the first four monitors also appear as status chips. Green
-  means fine; yellow means some loss or spikes; red means heavy loss or three
-  lost probes in a row.
+  means healthy. Yellow shows either the loss percentage or a latency spike
+  with the peak in milliseconds. A peak above four times the average and more
+  than 50 ms above it can trigger a warning even with zero loss. Red means
+  at least 20% loss or three missed probes in a row.
 - **Limits and controls:** up to 20 monitors. Pause/resume with the button on
   the card; removing a monitor (click ✕ twice) deletes its history.
   **Pause all** (top right of the list, next to the running count) stops
@@ -692,7 +695,7 @@ Third-party components:
 
 ## Building from source
 
-The Go build produces five native binaries. Windows packaging also downloads and verifies the bundled iperf3 client using `scripts/stage-iperf3.ps1`.
+The Go build produces five native binaries. Windows builds include a native iperf3 client. The optional --iperf3 flag selects an external client instead.
 
 ```powershell
 .\build.ps1            # vet + tests + build all five targets into .\dist

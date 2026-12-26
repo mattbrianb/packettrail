@@ -375,6 +375,17 @@ try {
   await navigate(baseUrl + '/?notour&tab=monitors');
   await evaluate(`(() => {
     const card = $('.mon-card'), timeline = $('.mon-timeline',card);
+    const sample = { ...monState.list[0], health: 'warn', avg: 2.76, max: 76, loss: 0 };
+    if (monitorStatus(sample) !== 'Latency spike · 76.0 ms (5 min)' ||
+        monitorStatus({...sample, loss: 1.5}) !== '1.5% loss (5 min)' ||
+        monitorStatus({...sample, health: 'bad', last: -1}) !== 'No reply' ||
+        monitorStatus({...sample, health: 'bad', loss: 20}) !== '20.0% loss (5 min)') throw Error('Incorrect monitor warning');
+    applyTheme('light', false);
+    fillMonCard(card, {...sample, loss: 1.5});
+    const warning = getComputedStyle($('.mon-stats .warn',card));
+    if (warning.backgroundColor !== 'rgba(0, 0, 0, 0)' || warning.boxShadow !== 'none') throw Error('Highlighted loss reading');
+    fillMonCard(card, monState.list[0]);
+    applyTheme('dark', false);
     const open = () => timeline.getAttribute('aria-hidden') === 'false';
     $('.mon-stats .val',card).click();
     if (!open()) throw Error('Stats did not expand timeline');

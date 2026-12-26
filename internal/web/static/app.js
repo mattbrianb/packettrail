@@ -2423,7 +2423,8 @@ function drawMonChart(canvas, series, readout) {
   g.setLineDash([]);
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
-  g.fillText(isLive() ? 'last ~10 min' : periodLabel().toLowerCase(), pl, h - 2);
+  const windowLabel = span < 120 ? span + ' s' : Math.round(span / 60) + ' min';
+  g.fillText(isLive() ? 'Timeline ~' + windowLabel + ' · Stats 5 min' : periodLabel().toLowerCase(), pl, h - 2);
   if (!pts.length) {
     g.textAlign = 'center';
     g.fillText('Waiting for the first probes…', pl + cw / 2, pt + ch / 2);
@@ -2517,11 +2518,22 @@ function monCard(m) {
 const PAUSE_IC = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const PLAY_IC = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3.5v9l7-4.5Z" fill="currentColor"/></svg>';
 
+function monitorStatus(m) {
+  if (!m.enabled) return 'Paused · Last reading';
+  if (m.health === 'ok') return 'Responding';
+  if (m.health === 'bad' && m.last < 0) return 'No reply';
+  if (m.health === 'bad' || m.health === 'warn') {
+    const reason = m.loss > 0 ? m.loss.toFixed(1) + '% loss' : 'Latency spike · ' + fmtMs(m.max) + ' ms';
+    return reason + ' (5 min)';
+  }
+  return 'Waiting';
+}
+
 function fillMonCard(el, m) {
   const st = monStats(m, el._series);
   const health = m.enabled ? m.health : 'idle';
   el.classList.toggle('paused',!m.enabled);
-  const healthLabel = !m.enabled ? 'Paused · Last reading' : m.health === 'ok' ? 'Responding' : m.health === 'bad' ? 'No reply' : m.health === 'warn' ? 'Intermittent' : 'Waiting';
+  const healthLabel = monitorStatus(m);
   const status = $('.mon-health', el);
   if (status.textContent !== healthLabel) status.textContent = healthLabel;
   $('.mon-dot', el).className = 'mon-dot ' + health;
@@ -2727,7 +2739,8 @@ function renderChips() {
   const chips = monState.list.filter(m => m.enabled).slice(0, 4);
   const html = chips.map(m => {
     const v = m.last >= 0 ? `${fmtMs(m.last)} ms` : m.sent ? 'lost' : '…';
-    return `<button type="button" class="mon-chip ${m.health}" data-mon="${m.id}" title="${esc(m.target)} · ${m.loss.toFixed(1)}% loss (5 min)"><i></i><span class="n">${esc(m.name)}</span><b>${v}</b></button>`;
+    const detail = monitorStatus(m) + (m.sent && (!m.loss || (m.health === 'bad' && m.last < 0)) ? ' · ' + m.loss.toFixed(1) + '% loss (5 min)' : '');
+    return `<button type="button" class="mon-chip ${m.health}" data-mon="${m.id}" title="${esc(m.target)} · ${esc(detail)}"><i></i><span class="n">${esc(m.name)}</span><b>${v}</b></button>`;
   }).join('');
   const box = $('#monChips');
   if (box._h !== html) { box.innerHTML = html; box._h = html; }

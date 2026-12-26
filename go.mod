@@ -4,6 +4,7 @@ go 1.27
 
 require (
 	github.com/abemedia/go-webview v0.0.0-20250327021345-7b06ad397f16
+	github.com/appshubcc/go-iperf3 v0.2.0
 	github.com/ebitengine/purego v0.8.2
 	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808
 	github.com/oschwald/maxminddb-golang/v2 v2.9.0

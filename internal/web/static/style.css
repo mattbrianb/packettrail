@@ -575,9 +575,7 @@ td .tag {
 }
 td.rate-rx { color: var(--rx-ink); font-weight: 550; }
 .q.warn, .kpi .rate.warn, .mon-stats .val.warn, .st-val.warn, .stat .val.warn {
-  color: light-dark(#382900, var(--warn)); font-weight: 650;
-  background: light-dark(#ffe35b, transparent); border-radius: 3px;
-  box-shadow: 0 0 0 2px light-dark(#ffe35b, transparent);
+  color: var(--warn); font-weight: 650;
   width: fit-content; max-width: 100%;
 }
 .q.bad, .kpi .rate.bad { color: var(--bad); font-weight: 650; }
@@ -1037,13 +1035,7 @@ table.hops td.hop { white-space: nowrap; }
 .hop-host { font-weight: 550; }
 .hop-ip { margin-left: 8px; color: var(--text-2); font-family: var(--mono); font-size: 12px; }
 table.hops td.loss.ok { color: var(--text-2); }
-table.hops td.loss.warn { color: light-dark(#493600, var(--warn)); font-weight: 650; }
-table.hops td.loss.warn > span {
-  padding: 2px 5px;
-  margin-inline-end: -5px;
-  border-radius: 4px;
-  background: light-dark(#ffe36b, transparent);
-}
+table.hops td.loss.warn { color: var(--warn); font-weight: 650; }
 table.hops td.loss.bad { color: var(--bad); font-weight: 650; }
 td.rangecell { padding-top: 2px; padding-bottom: 2px; }
 svg.range { display: block; }
@@ -1764,7 +1756,7 @@ main .panel .toolbar { min-height: 43px; }
 
 /* Desktop workspace review */
 .workspace-heading { margin: 12px 14px 4px; color: var(--text); font-size: 13px; flex: none; }
-#detailRules.has-limit { border-inline-start: 3px solid var(--warn); }
+#detailRules.has-limit #detailRuleStatus { color: var(--text); font-weight: 600; }
 .sheet-panel { border-radius: 12px; background: var(--sheet-solid); backdrop-filter: none; }
 .mon-card {
   display: grid;

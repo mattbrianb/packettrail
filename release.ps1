@@ -36,7 +36,6 @@ try {
     $stage = Join-Path $out 'packettrail-windows-x64'
     New-Item -ItemType Directory -Force $stage | Out-Null
     Copy-Item dist\packettrail.exe, README.md, LICENSE, $notices $stage
-    & ./scripts/stage-iperf3.ps1 -Stage $stage
     & ./scripts/stage-divert.ps1 -Stage $stage
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath (Join-Path $out 'packettrail-windows-x64.zip') -CompressionLevel Optimal
     # The installer carries GeoIP seed files into stable per-user storage.

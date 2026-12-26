@@ -7,14 +7,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/netip"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
+
+	iperf3 "github.com/appshubcc/go-iperf3"
 )
 
 type iperfMeasurement struct {
@@ -26,15 +28,7 @@ type iperfMeasurement struct {
 func (s *Server) runIperfSpeedTest(ctx context.Context, host string, port int, send func(map[string]any)) {
 	fail := func(message string) { send(map[string]any{"phase": "error", "message": message}) }
 	path := s.opts.Iperf3Path
-	if path == "" && runtime.GOOS == "windows" {
-		if exe, err := os.Executable(); err == nil {
-			bundled := filepath.Join(filepath.Dir(exe), "tools", "iperf3", "iperf3.exe")
-			if info, err := os.Stat(bundled); err == nil && info.Mode().IsRegular() {
-				path = bundled
-			}
-		}
-	}
-	if path == "" {
+	if path == "" && runtime.GOOS != "windows" {
 		var err error
 		path, err = exec.LookPath("iperf3")
 		if err != nil {
@@ -42,7 +36,7 @@ func (s *Server) runIperfSpeedTest(ctx context.Context, host string, port int, s
 			return
 		}
 	}
-	if !filepath.IsAbs(path) {
+	if path != "" && !filepath.IsAbs(path) {
 		fail("Configure iperf3 with an absolute executable path.")
 		return
 	}
@@ -75,6 +69,9 @@ const iperfSeconds = 10
 // the elapsed time while running and their intervals at the end.
 func iperfMeasure(ctx context.Context, path, host string, port int, phase string, send func(map[string]any)) (iperfMeasurement, error) {
 	send(map[string]any{"phase": phase})
+	if path == "" {
+		return iperfNative(ctx, host, port, phase, send)
+	}
 	args := []string{"-c", host, "-p", strconv.Itoa(port), "-t", strconv.Itoa(iperfSeconds), "-i", "1", "--connect-timeout", "5000"}
 	if phase == "download" {
 		args = append(args, "-R")
@@ -203,4 +200,53 @@ func netipOrHostPort(host string, port int) string {
 		return netip.AddrPortFrom(ip, uint16(port)).String()
 	}
 	return host + ":" + strconv.Itoa(port)
+}
+
+// iperfNative uses the same single TCP stream as the CLI, reversed for download.
+func iperfNative(ctx context.Context, host string, port int, phase string, send func(map[string]any)) (iperfMeasurement, error) {
+	direction := iperf3.Upload
+	if phase == "download" {
+		direction = iperf3.Download
+	}
+	report := iperfReport(phase, send)
+	var previous float64
+	cfg := iperf3.ClientConfig{
+		Hosts:     []string{host},
+		Port:      port,
+		Direction: direction,
+		Duration:  iperfSeconds * time.Second,
+		Dial:      (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
+		OnUpdate: func(s iperf3.State) {
+			if s.Phase != iperf3.PhaseRunning || s.Elapsed <= previous {
+				return
+			}
+			dt := s.Elapsed - previous
+			previous = s.Elapsed
+			rate := s.Upload
+			if direction == iperf3.Download {
+				rate = s.Download
+			}
+			report(iperfMeasurement{BitsPerSecond: rate, Seconds: dt, Bytes: int64(rate*dt/8 + 0.5)})
+		},
+	}
+	result := iperf3.RunClient(ctx, cfg)
+	// Some single-session servers briefly close their listener between tests.
+	for retry := 0; retry < 3 && phase == "upload" && previous == 0 &&
+		(result.Error == iperf3.ErrorBusy || result.Error == iperf3.ErrorRefused); retry++ {
+		select {
+		case <-ctx.Done():
+			return iperfMeasurement{}, ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+			result = iperf3.RunClient(ctx, cfg)
+		}
+	}
+	flow := result.UploadResult
+	if direction == iperf3.Download {
+		flow = result.DownloadResult
+	}
+	var m iperfMeasurement
+	if flow != nil {
+		m = iperfMeasurement{BitsPerSecond: flow.Bitrate, Seconds: result.Elapsed, Bytes: int64(flow.Bytes)}
+	}
+	return iperfResult(ctx, result.Error, nil, m, host, port)
 }

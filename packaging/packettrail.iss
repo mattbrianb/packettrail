@@ -12,6 +12,10 @@
 #endif
 
 [Setup]
+#ifdef StoreUninstallerDir
+SignedUninstaller=yes
+SignedUninstallerDir={#StoreUninstallerDir}
+#endif
 AppId={{E829287E-EF1E-45A6-A825-2B67A7FB87C8}
 AppName=Packet Trail
 VersionInfoProductName=PacketTrail
@@ -38,7 +42,6 @@ UninstallDisplayIcon={app}\packettrail.exe
 LicenseFile={#SourceDir}\LICENSE
 
 [Files]
-Source: "{#SourceDir}\tools\iperf3\*"; DestDir: "{app}\tools\iperf3"; Flags: ignoreversion
 Source: "{#SourceDir}\tools\WinDivert\*"; DestDir: "{app}\tools\WinDivert"; Flags: ignoreversion
 Source: "{#SourceDir}\packettrail.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion

@@ -1,5 +1,7 @@
 github.com/abemedia/go-webview v0.0.0-20250327021345-7b06ad397f16 h1:TzbbT13DaJy3TR2zae7TFy1/kLk5ht7vFU1yn+YF+bs=
 github.com/abemedia/go-webview v0.0.0-20250327021345-7b06ad397f16/go.mod h1:MUm5qeBfgr9qtrAHbpCbdQwx6wiQRih+dQpzkpqzzFY=
+github.com/appshubcc/go-iperf3 v0.2.0 h1:VA/LWWJ65YfABziUO8hROhmVBPxzfgY4TnL6PvdOw5g=
+github.com/appshubcc/go-iperf3 v0.2.0/go.mod h1:+CkGK4MMY/V/KP3Kv3+FHghXJv8mJo7zxwfvpmdtqyU=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
 github.com/ebitengine/purego v0.8.2 h1:jPPGWs2sZ1UgOSgD2bClL0MJIqu58nOmIcBuXr62z1I=
