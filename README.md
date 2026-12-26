@@ -9,6 +9,8 @@ connections, trace a route or track latency over time. From Peering, open a netw
 **[Download PacketTrail](https://mattbrianb.github.io/packettrail/#download)** ·
 [Try the interactive demo](https://mattbrianb.github.io/packettrail/#demo) ·
 [Official release and checksums](https://github.com/mattbrianb/packettrail/releases/tag/v1.0.0) ·
+[Code signing policy](https://mattbrianb.github.io/packettrail/policies.html#signing) ·
+[Privacy policy](https://mattbrianb.github.io/packettrail/policies.html#privacy) ·
 [Donate](https://paypal.me/matthewbrianburnett)
 
 <picture>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy and code signing | PacketTrail</title>
+<link rel="stylesheet" href="site.css">
+<style>
+main{max-width:46rem;margin:auto;padding:3rem 1.4rem 6rem;line-height:1.65}
+main h1,main h2{font-size:1.75rem;line-height:1.2;margin:2.5rem 0 1rem;scroll-margin-top:2rem}
+main p{margin:1rem 0}main a{color:var(--accent);text-decoration:underline}
+</style>
+<main>
+<a href="./">← PacketTrail</a>
+<h1 id="privacy">Privacy policy</h1>
+<p>PacketTrail is a desktop network monitor maintained by Matthew Burnett. It needs no PacketTrail account and sends no analytics to the publisher.</p>
+<p>Application names and paths, connection addresses, ports, DNS names, byte counts, timestamps, monitor results and settings can identify you or your network. PacketTrail stores its history locally for 90 days by default. Use <code>--retention</code> to change that period. CSV exports and copied reports can contain these details. Check them before sharing.</p>
+<p>To erase local data, close PacketTrail and remove its data folder. On Windows this is <code>%APPDATA%\packettrail</code>, on macOS <code>~/Library/Application Support/packettrail</code> and on Linux <code>~/.config/packettrail</code>, unless you selected another location. Remove exported files separately. Uninstalling can leave data behind.</p>
+<h2>Network requests</h2>
+<p>Remote services can see your source IP address and request details. PacketTrail uses your DNS resolver for name lookups, including reverse lookups of remote IPs. Location and network databases are queried locally. Database updates contact <a href="https://db-ip.com/">DB-IP</a>. PacketTrail checks <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> for releases at startup and every 12 hours. GitHub also hosts the site and downloads.</p>
+<p>Peering sends network numbers to <a href="https://www.peeringdb.com/">PeeringDB</a> and may probe 1.1.1.1 to identify your ISP. Local tests and monitors contact the targets you choose. Speed tests transfer test data to <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> or your chosen iperf3 server.</p>
+<p>Globalping retrieves a probe directory and sends the test target, options and selected locations to <a href="https://globalping.io/">Globalping</a> when you run a remote test. Targets and results may be public. Avoid sensitive hostnames. Third parties handle requests under their own policies.</p>
+<p>For privacy questions, use <a href="https://github.com/mattbrianb/packettrail/issues">project support</a>. Issues are public. Please omit traffic logs and personal information.</p>
+<h2 id="signing">Code signing policy</h2>
+<p><strong>The Windows installer and PacketTrail executable in v1.0.0 are unsigned.</strong> We are seeking free signing through SignPath Foundation. Approval is pending. No current release claims a Foundation signature.</p>
+<p>Proposed arrangement if approved: Free code signing provided by <a href="https://signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p>
+<p><a href="https://github.com/mattbrianb">Matthew Burnett</a> is the committer, reviewer and release approver. External changes require review. Signing requires multi-factor authentication for project accounts, a verifiable build from the public repository and manual approval for each release. Only PacketTrail’s own artifacts may be submitted for signing. Upstream binaries retain their own signature status.</p>
+<a href="./#download">Downloads</a>
+</main>
+</html>

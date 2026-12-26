@@ -13,7 +13,10 @@
 
 [Setup]
 AppId={{E829287E-EF1E-45A6-A825-2B67A7FB87C8}
-AppName=PacketTrail
+AppName=Packet Trail
+VersionInfoProductName=PacketTrail
+VersionInfoVersion={#AppVersion}.0
+VersionInfoProductVersion={#AppVersion}.0
 AppVersion={#AppVersion}
 AppPublisher=Matthew Burnett
 AppPublisherURL=https://github.com/mattbrianb/packettrail
@@ -47,9 +50,12 @@ Source: "{#GeoDir}\dbip-city-lite.version"; DestDir: "{userappdata}\packettrail"
 Source: "{#GeoDir}\dbip-asn-lite.mmdb"; DestDir: "{userappdata}\packettrail"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "{#GeoDir}\dbip-asn-lite.version"; DestDir: "{userappdata}\packettrail"; Flags: onlyifdoesntexist uninsneveruninstall
 
+[InstallDelete]
+Type: files; Name: "{group}\PacketTrail.lnk"
+
 [Icons]
-Name: "{group}\PacketTrail"; Filename: "{app}\packettrail.exe"
-Name: "{autodesktop}\PacketTrail"; Filename: "{app}\packettrail.exe"; Tasks: desktopicon
+Name: "{group}\Packet Trail"; Filename: "{app}\packettrail.exe"; Comment: "PacketTrail - Network monitor and diagnostics"
+Name: "{autodesktop}\Packet Trail"; Filename: "{app}\packettrail.exe"; Tasks: desktopicon
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked

@@ -1,0 +1,59 @@
+name: Windows signing candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  candidate:
+    if: github.repository == 'mattbrianb/packettrail' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Test and build only the project executable
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          go mod verify
+          go vet ./...
+          go test ./...
+          go build -trimpath -ldflags '-s -w -X main.version=1.0.0 -H=windowsgui' -o dist/packettrail.exe ./cmd/packettrail
+          $info = (Get-Item dist/packettrail.exe).VersionInfo
+          if ($info.ProductName -ne 'PacketTrail' -or $info.ProductVersion -ne '1.0.0') { throw 'Unexpected product metadata' }
+      - id: build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unsigned-packettrail
+          path: dist/packettrail.exe
+          if-no-files-found: error
+          retention-days: 7
+      - name: Request manual release approval in SignPath
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.build.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Verify signed executable
+        if: vars.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature -FilePath signed/packettrail.exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'SignPath Foundation' -or !$sig.TimeStamperCertificate) { throw 'Invalid or untimestamped signature' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: vars.SIGNPATH_ENABLED == 'true'
+        with:
+          name: signed-packettrail
+          path: signed/packettrail.exe
+          if-no-files-found: error
