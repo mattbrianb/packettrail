@@ -446,3 +446,13 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
   .demo-panel table {font-size:11px;}
   .demo-panel :is(td,th) {padding:5px 2px;overflow-wrap:anywhere;}
 }
+
+[data-panel="map"] {position:relative;}
+[data-panel="map"] .demo-controls button {margin-left:0;}
+[data-panel="map"] button[aria-pressed=true] {background:var(--fill-strong);color:var(--text);}
+#demoNetworks button {font:inherit;font-weight:650;color:var(--rx-ink);background:transparent;border:0;padding:6px 0;cursor:pointer;}
+#demoNetworks button:hover {text-decoration:underline;}
+#networkSample {position:absolute;inset:0 0 0 auto;width:min(100%,360px);background:var(--card);border-left:1px solid var(--edge);padding:18px;overflow:auto;}
+#networkSample .demo-controls {margin-bottom:16px;}
+#networkSample [data-dismiss] {margin-left:auto;}
+#demoRoute { margin:12px 0 0; }

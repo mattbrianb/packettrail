@@ -42,14 +42,21 @@ function fixture(url) {
     case '/api/live': return { t: now, totalIn: status.totalIn, totalOut: status.totalOut, rateIn: status.rateIn, rateOut: status.rateOut, series };
     case '/api/apps': return apps;
     case '/api/ips': return ips;
-    case '/api/asns': return [];
+    case '/api/asns': return networks.map((n,i)=>({...ips[i],key:String(n[5]),org:n[6],ips:1})).slice(0,3).concat([
+      {...ips[0],key:'5713',asn:5713,org:'Telkom SA',ips:1},
+      {...ips[0],key:'scope:LAN',asn:0,org:'LAN',ips:1}
+    ]);
+    case '/api/asn': {
+      const key=url.searchParams.get('key');
+      return {key,asn:Number(key)||0,org:key==='5713'?'Telkom SA':'Network',ips:[{...ips[0],ip:'192.0.2.1'}],prefixes:[]};
+    }
     case '/api/flows': return Array.from({length:60}, (_,i) => ({...ips[0],ip:'192.0.2.'+(i+1),proto:'UDP',dir:'out',port:443}));
     case '/api/ip': return {...ips[0], ip:url.searchParams.get('ip'), apps:[]};
     case '/api/monitors': return { monitors, suggest: [] };
     case '/api/monitors/series': { const m = monitors[Number(url.searchParams.get('id')) - 1] || monitors[0]; return { step: 2, since: now - 600, now, points: Array.from({ length: 300 }, (_, i) => ({ t: now - 598 + i * 2, sent: 1, recv: 1, min: m.avg * wave(i), avg: m.avg * wave(i), max: m.avg * wave(i), sd: 0 })) }; }
     case '/api/system': return system;
     case '/api/series': return { points: series, step: 1, now, since: now - 300 };
-    case '/api/peering': return { own: { asns: [], source: 'manual' }, ownPdb: [], networks: [], local: 0, onNet: 0, offNet: 0 };
+    case '/api/peering': return { own: { asns: [15169,19281], source: 'manual' }, ownPdb: [], networks: [5713,13335].map(asn=>({asn,share:50,common:[{id:1,name:'Cape Town IX'}],pdb:{found:true,name:'Demo',type:'NSP',policy:'Open',ixes:[{id:1,name:'Cape Town IX',speed:1000}]}})), local: 260e6, onNet: 260e6/2+260e6/3, offNet: 520e6 };
     default: return undefined;
   }
 }
@@ -177,10 +184,30 @@ try {
     check(!ips.rows.length && !ips.pauseReason, 'Remote IPs did not resume');
     const period = state.period;
     setTab('peering');
-    const peer = {asn:5713, org:'Telkom SA', common:[], share:1, total:8320, ips:1};
-    tables.peers.setRows([peer]);
-    await tables.peers.toggle('5713');
-    tables.peers.sheetPanel.querySelector('[data-peer-ips]').click();
+    await loadASNs();
+    const net=tables.asns;
+    showPeerSummary(true);
+    $('#ownToggle').click();
+    check(!$('#peerTop').hidden,'Network controls');
+    $('#ownToggle').click();
+    $('#peerSummary').click();
+    check($('#networkSummary').hidden,'Hide network summary');
+    $('#peerSummary').click();
+    check(state.tab==='asns' && networkView==='peering' && net.filtered().length===2,'Legacy Peering link');
+    for (const [preset,col] of [['overview','total'],['performance','rateIn'],['peering','policy']]) {
+      document.querySelector('#networkViews [data-value='+preset+']').click();
+      check(net.visible().some(c=>c.key===col),'Missing preset column '+col);
+      check(net.filtered().length===(preset==='peering'?2:5),'Incorrect network scope');
+    }
+    $('#exchangeToggle').click();
+    check($('#exchangeMap').textContent.includes('Cape Town IX'),'Missing exchange');
+    $('#exchangeToggle').click();
+    await net.toggle('5713');
+    const pane=net.sheetPanel;
+    pane.querySelector('[data-network-section=peering]').click();
+    check(pane.querySelector('[data-sec=ixes]').textContent.includes('Cape Town IX'),'Missing peering information');
+    pane.querySelector('[data-network-section=ips]').click();
+    pane.querySelector('[data-peer-ips]').click();
     check(state.tab === 'ips' && state.period === period && !inspector.owner, 'Peering navigation');
     const search = document.querySelector('input.filter[data-table="ips"]');
     check(search.value === 'AS5713' && !search.nextElementSibling.hidden, 'Network filter missing');
@@ -189,6 +216,10 @@ try {
     check(ips.filtered().length === 1 && ips.filtered()[0].ip === rows[0].ip, 'ASN matched unrelated IPs');
     search.nextElementSibling.click();
     check(ips.filtered().length === 2, 'Could not clear ASN filter');
+    await $('#backNetwork').onclick();
+    check(net.expanded==='5713' && networkView==='peering' && networkSection==='ips','Return from Remote IPs');
+    net.collapse();
+    setNetworkView('overview');
   })()`);
   console.log('Verified held traffic tables, copy target, diagnostic focus and resume');
   // Exercise real pointer capture, sorting isolation and saved widths.
@@ -396,9 +427,10 @@ try {
     if (!open() || !$('.mon-chart',card).clientHeight) throw Error('Timeline action conflict');
   })()`);
   console.log('Verified monitor timeline toggle');
-  for (const tab of ['apps', 'ips', 'monitors', 'system']) {
+  for (const tab of ['apps', 'ips', 'asns', 'monitors', 'system']) {
     await navigate(`${baseUrl}/?notour&tab=${tab}`);
     await evaluate(`applyTheme('dark', false)`);
+    if (tab === 'asns') await evaluate("setNetworkView('overview');showPeerSummary(true)");
     if (tab === 'monitors') await evaluate("document.querySelector('.mon-summary').click()");
     await pause(500);
     await screenshot(join(root, 'docs', 'assets', `${tab}-dark.png`));
@@ -536,12 +568,20 @@ try {
       for (const b of document.querySelectorAll('[data-demo]')) {
         b.click();
         if (b.getAttribute('aria-pressed')!=='true') throw Error('Demo navigation');
-        if (b.dataset.demo === 'peering') {
+        if (b.dataset.demo === 'map') {
+          for (const preset of ['Overview','Performance','Peering']) {
+            document.querySelector('[data-preset="'+preset+'"]').click();
+            if (!document.querySelector('#demoNetworks tbody')) throw Error('Network presets');
+          }
+          document.querySelector('[data-network="13335"]').click();
+          document.querySelector('[data-section="Remote IPs"]').click();
           document.querySelector('[data-view-asn="13335"]').click();
           const shown = () => document.querySelectorAll('[data-sample-asn]:not([hidden])');
           if (shown().length !== 1 || shown()[0].dataset.sampleAsn !== '13335' || !shown()[0].offsetWidth) throw Error('Demo ASN filter');
           document.getElementById('demoClearAsn').click();
           if (shown().length !== 3) throw Error('Demo clear filter');
+          document.getElementById('demoNetworksBack').click();
+          document.querySelector('[data-dismiss]').click();
         }
         if (b.dataset.demo === 'tools') {
           document.getElementById('demoSwitch').click();

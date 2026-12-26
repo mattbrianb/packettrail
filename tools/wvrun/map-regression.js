@@ -79,12 +79,12 @@ async function packetTrailRegression() {
     const failure='PeeringDB connection timed out; retrying';
     const row={asn:64500,org:'Example Network',cc:'',share:100,total:100,in:100,out:0,common:[],pending:true,pdb:null};
     const response={own:{asns:[64501],source:'manual'},ownPdb:[],networks:[row],offNet:100,onNet:0,local:0,pdbError:failure};
-    api=async path=>path.startsWith('/api/peering?')?response:originalAPI(path);
-    await loadPeering();
+    api=async path=>path.startsWith('/api/peering?')?response:path.startsWith('/api/asns?')?[{...row,key:'64500'}]:originalAPI(path);
+    await loadASNs();
     assert(document.querySelector('#peerOwn').textContent.includes(failure),'Own network hides timeout');
     assert(renderPeer(row).sections.facts.includes(failure),'Network panel hides timeout');
     response.pdbError='';row.pending=false;row.pdb={found:true,name:'Example Network',policy:'Open',ixes:[]};
-    await loadPeering();
+    await loadASNs();
     assert(renderPeer(row).sections.facts.includes('Example Network'),'Recovery did not display data');
     assert(!document.querySelector('#pdbNote').textContent.includes(failure),'Stale error after recovery');
   } finally {api=originalAPI;peerState.data=previousPeer;}

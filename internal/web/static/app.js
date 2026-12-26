@@ -203,7 +203,7 @@ const fitOrder = {
   flows: '_x ip proto port total rateIn rateOut host rtt lossInPct',
   ips: '_x ip total host rateIn rateOut apps country rtt lossInPct asn ports',
   asns: '_x asn org total ips rateIn rateOut countries apps rtt lossInPct',
-  peers: '_x asn org share total policy common ips rateIn rateOut ixCount',
+
 };
 const columnWidths = { _x:30,name:210,ip:180,host:180,org:180,pids:116,ptr:160,city:120,country:126,
   uploadRule:112,rateSum:110,rateIn:100,rateOut:100,total:98,in:106,out:106,apps:158,asn:106,
@@ -259,7 +259,7 @@ class Table {
       room -= columnWidth(col);
       keep.add(key);
     }
-    return cols.filter(c => keep.has(c.key));
+    return this.id === 'asns' ? order.filter(k=>keep.has(k)).map(k=>cols.find(c=>c.key===k)).filter(Boolean) : cols.filter(c => keep.has(c.key));
   }
   key(r) { return this.opts.rowKey ? this.opts.rowKey(r) : JSON.stringify(r); }
   // Snapshot only the view. Keep one incoming batch so Resume catches up
@@ -326,7 +326,7 @@ class Table {
     if (this.opts.prefilter) rows = rows.filter(this.opts.prefilter);
     const terms = this.filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
     // Match network tokens before sorting and pagination, including CSV exports.
-    if (this.id === 'ips') {
+    if (this.id === 'ips' || this.id === 'asns') {
       const i = terms.findIndex(t => /^as\d+$/.test(t));
       if (i !== -1) {
         const asn = Number(terms.splice(i, 1)[0].slice(2));
@@ -380,6 +380,7 @@ class Table {
     }
   }
   render(force) {
+    if (this.id === 'asns') exchangeMap();
     const filtered = this.filtered();
     if (this.id === "apps") updateRateScale(filtered);
     const rows = this.opts.displayRows ? this.opts.displayRows(filtered, this.rows) : filtered;
@@ -604,6 +605,7 @@ class Table {
     }
   }
   activate(k) {
+    if (this.id === "asns") networkSection = networkView === "peering" ? "peering" : "overview";
     const ent = this.ents.get(k);
     if (!ent) return;
     if (this.opts.onSelect) this.opts.onSelect(ent.row);
@@ -704,7 +706,8 @@ class Table {
       panel._built = true;
       if (ex.init) ex.init(panel, d, row);
     }
-    const out = ex.render(d);
+    if (ex.update) ex.update(panel,d,row);
+    const out = ex.render(d,row);
     for (const [name, html] of Object.entries(out.sections)) {
       const el = panel.querySelector(`[data-sec="${name}"]`);
       if (el && el._h !== html) { el.innerHTML = html; el._h = html; }
@@ -730,7 +733,7 @@ class Table {
     }
   }
   csv(sep) {
-    const cols = this.cols.filter(c => c.csv !== false);
+    const cols = (this.id==='asns' ? this.visible() : this.cols).filter(c => c.csv !== false);
     const q = v => {
       if (typeof v === 'number') return String(v);
       let s = String(v ?? '');
@@ -890,29 +893,52 @@ function renderIP(d) {
 }
 
 const ASN_SKELETON = `
-  <div class="xgrid stack">
+  <div class="network-inspector">
     <div class="xtop" data-sec="head"></div>
-    <div class="xcol"><div class="xtitle">Prefixes carrying your traffic</div><div data-sec="prefixes"></div></div>
-    <div class="xcol"><div class="xtitle">Busiest IPs <span class="muted">· click one to inspect it</span></div><div data-sec="ips"></div></div>
+    <div class="network-bar">
+      <button class="btn sm" data-network-section="overview">Overview</button>
+      <button class="btn sm" data-network-section="ips">Remote IPs</button>
+      <button class="btn sm" data-network-section="peering">Peering</button>
+      <div class="spacer"></div>
+      <button class="btn sm" data-step="-1">↑ Previous</button>
+      <button class="btn sm" data-step="1">↓ Next</button>
+    </div>
+    <div data-pane="overview">
+      <div data-sec="metrics"></div>
+      <div class="xtitle">Prefixes carrying your traffic</div>
+      <div data-sec="prefixes"></div>
+    </div>
+    <div data-pane="ips" hidden>
+      <div class="network-bar"><input type="search" class="field" id="networkIPSearch" placeholder="Filter IP, hostname, app or location" aria-label="Search network IPs"><span data-sec="openIPs"></span></div>
+      <div data-sec="ips"></div>
+    </div>
+    <div data-pane="peering" hidden>
+      <div data-sec="facts"></div>
+      <div class="xtitle">Internet exchanges · shared first</div>
+      <div data-sec="ixes"></div>
+      <p class="muted">Shared presence does not confirm a direct peering relationship.</p>
+    </div>
   </div>`;
 
-function renderASN(d) {
+function renderASN(d,r) {
   const title = d.asn ? `<span class="mono">AS${d.asn}</span>${copyBtn('AS' + d.asn)}<span class="org">${esc(d.org)}</span>` : `<span class="org">${esc(d.org || d.key)}</span>`;
   const head = `<div class="xid"><div class="xip">${title}</div><div class="xsub">${d.ips.length} IP${d.ips.length === 1 ? '' : 's'} · ${d.prefixes.length} prefix${d.prefixes.length === 1 ? '' : 'es'} in this period</div></div>
     <button type="button" class="btn sm" data-copy-details>${ICON_COPY}<span>Copy details</span></button>`;
   const prefixes = d.prefixes.length ? `<table class="mini"><thead><tr><th>Network</th><th>Location</th><th class="num">IPs</th><th class="num">RTT</th><th class="num">Retrans</th><th class="num">Down</th><th class="num">Up</th></tr></thead><tbody>${
     d.prefixes.slice(0, 40).map(p => `<tr><td class="mono-sm">${esc(p.network)}${p.network.includes('/') ? copyBtn(p.network) : ''}</td><td class="trunc">${flag(p.cc)}${esc(p.city || p.cc || '')}</td><td class="num">${p.ips}</td><td class="num">${fmtRTT(p.rtt)}</td><td class="num">${retransHtml(p)}</td><td class="num">${fmtBytesCell(p.in)}</td><td class="num">${fmtBytesCell(p.out)}</td></tr>`).join('')
   }</tbody></table>` : '<span class="muted">No prefixes</span>';
-  const shown = d.ips.slice(0, 14);
-  const ips = shown.length ? `<table class="mini"><thead><tr><th>IP</th><th>Hostname</th><th>Location</th><th class="num">Total</th></tr></thead><tbody>${
-    shown.map(i => `<tr class="goto" data-goto-ip="${esc(i.ip)}" title="Show ${esc(i.ip)} in Remote IPs"><td class="mono-sm">${esc(i.ip)}</td><td class="trunc">${esc(i.host || i.ptr || '')}</td><td class="trunc">${flag(i.cc)}${esc(i.city || i.country || i.scope || '')}</td><td class="num">${fmtBytesCell(i.total)}</td></tr>`).join('')
-  }</tbody></table>${d.ips.length > shown.length ? `<div class="more">+${d.ips.length - shown.length} more in the Remote IPs tab (filter by AS${d.asn})</div>` : ''}` : '<span class="muted">No IPs</span>';
+  const peer = r.share == null ? {sections:{facts:peerState.data?.unavailable ? 'Peering information unavailable.' : 'Peering data is available for external ASNs only.',ixes:'–'}} : renderPeer(r);
+  const metrics = '<div class="xkpis">'+kpi('Total traffic',fmtBytes(r.total))+kpi('Downloaded',fmtBytes(r.in),fmtRate(r.rateIn),'rx')+
+    kpi('Uploaded',fmtBytes(r.out),fmtRate(r.rateOut),'tx')+kpi('Avg RTT',fmtRTT(r.rtt))+
+    kpi('Loss ↓',lossHtml(r))+kpi('Retrans ↑',retransHtml(r))+'</div><div data-chart>'+networkChart(r)+'</div>'+
+    `<p>Applications · ${esc(r.apps||'–')}</p><p>Countries · ${esc(r.countries||'–')}</p>`;
+  const openIPs = r.asn ? `<button class="btn primary sm" data-peer-ips="${r.asn}">Open filtered list ↗</button>` : '';
   const text = [
     d.asn ? `AS${d.asn} ${d.org}` : d.org,
     'Prefixes: ' + d.prefixes.map(p => `${p.network} (${p.ips} IPs, ${fmtBytes(p.total)})`).join('; '),
     'IPs: ' + d.ips.map(i => `${i.ip}${i.host ? ' ' + i.host : ''} (${fmtBytes(i.total)})`).join('; '),
   ].join('\r\n');
-  return { sections: { head, prefixes, ips }, text };
+  return { sections: { head, prefixes, metrics, openIPs, ...peer.sections }, text: peer.text ? text+"\r\n"+peer.text : text };
 }
 
 // ---------------------------------------------------------------- path visualisation
@@ -1532,6 +1558,8 @@ const ipExpand = {
 const asnExpand = {
   url: r => `/api/asn?period=${state.period}&key=${encodeURIComponent(r.key)}`,
   skeleton: ASN_SKELETON,
+  init: networkInspector,
+  update: (panel,d)=>panel.updateIPs(d.ips),
   render: renderASN,
 };
 
@@ -1629,6 +1657,7 @@ tables.apps.cols.find(col => col.key === 'uploadRule').hidden = true;
 }
 
 function columnPreference(table, col) {
+  if (table.id==='asns') return 'omit.asns.'+networkView+'.'+col.key;
   return (table.id === 'apps' ? 'omit.' : 'omit.' + table.id + '.') + col.key;
 }
 function optionalColumns(table) {
@@ -1713,7 +1742,7 @@ function openColumns(table, title) {
       saved.set('widths.'+table.id,{});
     }
     table.fit = fit;
-    if (auto.length) saved.set('fit.'+table.id,fit);
+    if (auto.length) saved.set('fit.'+table.id+(table.id==='asns'?'.'+networkView:''),fit);
     if (!fit) boxes.forEach((box,i)=>setColumnVisibility(table,fields[i],box.checked));
     refreshColumns(table);
     $('#columnsDialog').close();
@@ -1745,16 +1774,98 @@ tables.ips = new Table('ips', [
   ...timeCols(),
 ], { sort: { key: 'total', dir: -1 }, rowKey: r => r.ip, expand: { ...ipExpand, sheet: true }, prefilter: r => !(state.hidePrivate && r.scope) });
 
+const networkViews = {
+  overview: '_x org asn total share ips rtt lossInPct shared',
+  performance: '_x org asn rateIn rateOut rtt lossInPct retransPct ips total',
+  peering: '_x org asn share type policy ixCount common ips total',
+};
+let networkView = state.tab === 'peering' ? 'peering' : saved.get('networkView','overview');
+if (!Object.hasOwn(networkViews,networkView)) networkView = 'overview';
+let networkSection = 'overview', networkReturn = null;
+const networkSamples = new Map();
+
+function setNetworkView(view) {
+  const t = tables.asns;
+  networkView = view;
+  saved.set('networkView',view);
+  setSeg($('#networkViews'),view);
+  fitOrder.asns = networkViews[view];
+  t.fit = saved.get('fit.asns.'+view,true);
+  for (const col of optionalColumns(t)) col.omitted = saved.get(columnPreference(t,col),false);
+  if (!fitOrder.asns.split(' ').includes(t.sort.key)) t.sort = {key:'total',dir:-1};
+  refreshColumns(t);
+  if (peerState.data) renderPeerEmpty(peerState.data);
+}
+
+function exchangeMap() {
+  const map = $('#exchangeMap');
+  if (map.hidden) return;
+  const links = new Map();
+  for (const r of tables.asns.filtered()) for (const x of r.common) {
+    if (!links.has(x.id)) links.set(x.id,{name:x.name,networks:[]});
+    links.get(x.id).networks.push(r);
+  }
+  patchHtml(map,'<div class="muted">Shared exchange presence · Use Route map to trace actual paths</div>'+
+    ([...links.values()].map(x=>`<div class="exchange-line"><strong>${esc(x.name)}</strong>→ ${x.networks.map(r=>`<button class="btn sm" data-exchange-asn="${r.asn}">${esc(r.org)} · AS${r.asn}</button>`).join('')}</div>`).join('') || '<p>No shared exchanges for these networks.</p>'));
+}
+
+function networkChart(row) {
+  const samples = networkSamples.get(row.key) || [];
+  if (state.period !== 'session' || samples.length < 2) return '';
+  const max = Math.max(1,...samples.flatMap(p=>[p.rateIn,p.rateOut]));
+  const line = (key,color) => `<polyline fill="none" stroke="var(--${color})" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${samples.map((p,i)=>[600*i/(samples.length-1),90-85*p[key]/max].join(',')).join(' ')}"/>`;
+  return `<div class="xtitle">Recent traffic · peak ${fmtRateAlways(max)}</div><svg viewBox="0 0 600 94" width="100%" height="94" preserveAspectRatio="none" role="img" aria-label="Download and upload rates">${line('rateIn','rx')}${line('rateOut','tx')}</svg>`;
+}
+
+function networkInspector(panel,d,row) {
+  const buttons = [...panel.querySelectorAll('[data-network-section]')];
+  const search = $('#networkIPSearch',panel);
+  function select(section) {
+    networkSection = section;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.networkSection===section)));
+    for (const pane of panel.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== section;
+  }
+  buttons.forEach(b=>b.onclick=()=>select(b.dataset.networkSection));
+  select(networkSection);
+  let addresses=[];
+  panel.updateIPs=items=>{ addresses=items; search.oninput(); };
+  search.oninput=()=>{
+    const query=search.value.trim().toLowerCase();
+    const items=addresses.filter(i=>[i.ip,i.host,i.ptr,i.apps,i.city,i.country].join(' ').toLowerCase().includes(query));
+    const body=$('[data-sec="ips"]',panel);
+    body.innerHTML=items.length ? `<table class="mini"><thead><tr><th>Remote IP</th><th>Hostname</th><th>Applications</th><th>Location</th><th class="num">Traffic</th></tr></thead><tbody>${items.map(i=>`<tr><td><button class="btn sm mono" data-goto-ip="${esc(i.ip)}">${esc(i.ip)}</button>${copyBtn(i.ip)}</td><td>${esc(i.host||i.ptr||'–')}</td><td>${esc(i.apps)}</td><td>${flag(i.cc)}${esc(i.city||i.country||i.scope||'–')}</td><td class="num">${fmtBytesCell(i.total)}</td></tr>`).join('')}</tbody></table>` : 'No matching IPs';
+  };
+  const keys=$$('tr[data-key]',tables.asns.tbody).map(tr=>tr.dataset.key);
+  const i=keys.indexOf(row.key);
+  for(const b of panel.querySelectorAll('[data-step]')){
+    const next=keys[i+Number(b.dataset.step)];
+    b.disabled=!next;
+    b.onclick=()=>tables.asns.toggle(next);
+  }
+}
+
+function networkShortcut(row, section, value) {
+  return `<button class="btn sm" data-network-open="${section}" aria-label="Open ${section==='ips'?'remote IPs':'peering'} for ${esc(row.org)}">${value}</button>`;
+}
+
 tables.asns = new Table('asns', [
   chevCol(),
   { key: 'asn', label: 'ASN', cls: 'mono-sm', fmt: (v, r) => asnText(r), text: asnText, sortVal: r => r.asn || '', csv: r => r.asn || '' },
-  { key: 'org', label: 'Organisation', cls: 'trunc strong', tip: r => r.org },
+  { key: 'org', label: 'Network', cls: 'trunc strong', tip: r => r.org },
+  { key: 'share', label: 'Share', num: true, html: shareHtml, title: "This network's part of all the traffic this PC exchanged with networks outside your own (off-net) in the selected period. Traffic to your own network (on-net) and LAN addresses isn't counted.", csvLabel: 'Share of off-net (%)' },
+  { key:'shared',label:'Shared IXs',num:true,html:r=>r.shared==null?'–':networkShortcut(r,'peering',r.shared) },
+  { key:'rank',label:'Rank',num:true },
+  { key: 'type', label: 'Type', cls: 'dim', fmt: (v, r) => (r.pdb && r.pdb.found ? r.pdb.type : ''), sortVal: r => (r.pdb && r.pdb.type) || '', csv: r => (r.pdb && r.pdb.type) || '' },
+  { key: 'policy', label: 'Policy', html: policyHtml, sortVal: r => (r.pdb && r.pdb.policy) || '', text: r => (r.pdb && r.pdb.policy) || '', csv: r => (r.pdb && r.pdb.policy) || '' },
+  { key: 'ixCount', label: 'IXes', num: true, fmt: (v, r) => (r.pdb && r.pdb.found ? r.pdb.ixes.length : ''), sortVal: r => (r.pdb && r.pdb.found ? r.pdb.ixes.length : ''), title: 'Internet exchanges where this network peers (PeeringDB)', csv: r => (r.pdb && r.pdb.found ? r.pdb.ixes.length : '') },
+  { key: 'common', label: 'Shared IXes', cls: 'trunc', html: commonHtml, sortVal: r => r.common.length, text: r => r.common.map(x => x.name).join(' '), csv: r => r.common.map(x => x.name).join('; '), title: 'Exchanges where both you and this network are present' },
+  { key: 'candidate', label: 'Peering hint', html: candidateHtml, text: r => r.candidate },
   ...rateCols(), ...byteCols(), ...qualityCols(),
-  { key: 'ips', label: 'IPs', num: true },
+  { key: 'ips', label: 'IPs', num: true, html:r=>networkShortcut(r,'ips',r.ips) },
   { key: 'countries', label: 'Countries', cls: 'trunc dim', html: r => r.countries ? r.countries.split(', ').map(c => /^[A-Z]{2}$/.test(c) ? `${flag(c)}${c}` : esc(c)).join('<span class="sep"></span>') : '', text: r => r.countries },
   { key: 'apps', label: 'Applications', cls: 'trunc', tip: r => r.apps },
   ...timeCols(),
-], { sort: { key: 'total', dir: -1 }, rowKey: r => r.key, expand: { ...asnExpand, sheet: true } });
+], { sort: { key: 'total', dir: -1 }, rowKey: r => r.key, prefilter:r=>networkView!=='peering'||r.share!=null, expand: { ...asnExpand, sheet: true } });
 
 // ---------------------------------------------------------------- peering view
 
@@ -1787,21 +1898,12 @@ function candidateHtml(r) {
   return `<span class="cand ${good ? 'good' : ''}">${esc(r.candidate)}</span>`;
 }
 function shareHtml(r) {
+  if (r.share == null) return '–';
   return `<span class="sharecell"><span class="sharebar"><i style="width:${Math.min(100, r.share).toFixed(1)}%"></i></span>${r.share.toFixed(1)}%</span>`;
 }
 
-const PEER_SKELETON = `
-  <div class="xgrid">
-    <div class="xtop" data-sec="head"></div>
-    <div class="xcol" data-sec="facts"></div>
-    <div class="xcol"><div class="xtitle">Internet exchanges <span class="muted">· shared with your network first</span></div><div data-sec="ixes"></div></div>
-  </div>`;
-
 function renderPeer(r) {
   const p = r.pdb;
-  const head = `<div class="xid"><div class="xip"><span class="mono">AS${r.asn}</span>${copyBtn('AS' + r.asn)}<span class="org">${esc(r.org)}</span></div>
-    <div class="xsub">${flag(r.cc)}${esc(r.cc || '')}<span class="dot">·</span>${r.share.toFixed(1)}% of your off-net traffic<span class="dot">·</span>${fmtBytes(r.total)}</div></div>
-    <button type="button" class="btn sm" data-peer-ips="${r.asn}">View remote IPs</button>`;
   const none = t => `<span class="muted">${t}</span>`;
   const facts = !p ? none(r.pending ? pdbWaiting() : 'Not looked up (only the top 25 networks are)')
     : !p.found ? none('This network has no PeeringDB record.')
@@ -1822,24 +1924,8 @@ function renderPeer(r) {
   const text = [`AS${r.asn} ${r.org}`, `Share of off-net traffic: ${r.share.toFixed(1)}% (${fmtBytes(r.total)})`,
     p && p.found ? `PeeringDB: ${p.type || '-'}, policy ${p.policy || '-'}, ${p.ixes.length} exchanges` : '',
     r.common.length ? `Shared exchanges: ${r.common.map(x => x.name).join('; ')}` : '', r.candidate ? `Hint: ${r.candidate}` : ''].filter(Boolean).join('\r\n');
-  return { sections: { head, facts, ixes }, text };
+  return { sections: { facts, ixes }, text };
 }
-
-tables.peers = new Table('peers', [
-  chevCol(),
-  { key: 'rank', label: '#', num: true, title: 'Rank by traffic volume' },
-  { key: 'asn', label: 'ASN', cls: 'mono-sm', fmt: (v, r) => 'AS' + r.asn, text: r => 'AS' + r.asn },
-  { key: 'org', label: 'Network', cls: 'trunc strong', html: r => `${flag(r.cc)}${esc(r.org)}`, tip: r => r.org, text: r => `${r.org} ${r.cc}` },
-  { key: 'share', label: 'Share', num: true, html: shareHtml, title: "This network's part of all the traffic this PC exchanged with networks outside your own (off-net) in the selected period. Traffic to your own network (on-net) and LAN addresses isn't counted.", csvLabel: 'Share of off-net (%)' },
-  ...rateCols(), ...byteCols(), ...qualityCols(),
-  { key: 'ips', label: 'IPs', num: true },
-  { key: 'type', label: 'Type', cls: 'dim', fmt: (v, r) => (r.pdb && r.pdb.found ? r.pdb.type : ''), sortVal: r => (r.pdb && r.pdb.type) || '', csv: r => (r.pdb && r.pdb.type) || '' },
-  { key: 'policy', label: 'Policy', html: policyHtml, sortVal: r => (r.pdb && r.pdb.policy) || '', text: r => (r.pdb && r.pdb.policy) || '', csv: r => (r.pdb && r.pdb.policy) || '' },
-  { key: 'ixCount', label: 'IXes', num: true, fmt: (v, r) => (r.pdb && r.pdb.found ? r.pdb.ixes.length : ''), sortVal: r => (r.pdb && r.pdb.found ? r.pdb.ixes.length : ''), title: 'Internet exchanges where this network peers (PeeringDB)', csv: r => (r.pdb && r.pdb.found ? r.pdb.ixes.length : '') },
-  { key: 'common', label: 'Shared IXes', cls: 'trunc', html: commonHtml, sortVal: r => r.common.length, text: r => r.common.map(x => x.name).join(' '), csv: r => r.common.map(x => x.name).join('; '), title: 'Exchanges where both you and this network are present' },
-  { key: 'candidate', label: 'Peering hint', html: candidateHtml, text: r => r.candidate },
-  { key: 'apps', label: 'Applications', cls: 'trunc dim', tip: r => r.apps },
-], { sort: { key: 'total', dir: -1 }, rowKey: r => String(r.asn), expand: { skeleton: PEER_SKELETON, render: renderPeer, sheet: true } });
 
 function renderOwn(d) {
   const own = d.own;
@@ -1884,7 +1970,7 @@ function renderMix(d) {
 // Networks come from the ASN database, so without it the table can never fill.
 function renderPeerEmpty(d) {
   const box = $('#peerEmpty');
-  box.hidden = d.networks.length > 0;
+  box.hidden = networkView !== 'peering' || tables.asns.rows.some(r=>r.share!=null) || d.networks.length > 0 || !!d.unavailable;
   if (box.hidden) return;
   const geo = state.status?.geo || {};
   const missing = !geo.asn;
@@ -1897,12 +1983,59 @@ function renderPeerEmpty(d) {
 }
 $('#peerEmpty button').onclick = () => { $('#settingsBtn').click(); $('#geoUpdate').click(); };
 
-async function loadPeering() {
-  const d = await api('/api/peering?period=' + state.period);
+async function loadASNs() {
+  const period = state.period;
+  const [base, d] = await Promise.all([
+    api('/api/asns?period='+period),
+    api('/api/peering?period='+period).catch(e=>({
+      own:{asns:[]}, networks:[], pdbError:e.message, unavailable:true
+    }))
+  ]);
+  if (period !== state.period) return;
   peerState.data = d;
-  d.networks.forEach((n, i) => { n.rank = i + 1; });
-  tables.peers.setRows(d.networks);
+  const byASN = new Map(d.networks.map((n,i)=>[String(n.asn),{...n,rank:i+1}]));
+  const ownASNs = new Set(d.own.asns || []);
+  const rows = base.map(r=>{
+    // The PeeringDB response is capped at 200. Keep less busy external ASNs visible.
+    const external = !d.unavailable && r.asn && !ownASNs.has(r.asn) && r.key===String(r.asn);
+    const peer = byASN.get(r.key) || (external ? {share:d.offNet ? 100*r.total/d.offNet : 0} : null);
+    return {...peer,...r,org:peer?.org || r.org || asnText(r),common:peer?.common || [],shared:peer?.pdb?.found ? peer.common?.length || 0 : null};
+  });
+  if (period === 'session') {
+    const stamp = Date.now();
+    const current = new Set(rows.map(r=>r.key));
+    for (const key of networkSamples.keys()) if (!current.has(key)) networkSamples.delete(key);
+    for (const r of rows) {
+      const samples = networkSamples.get(r.key) || [];
+      if (!samples.length || stamp-samples.at(-1).stamp>15000) samples.length=0;
+      samples.push({stamp,rateIn:r.rateIn,rateOut:r.rateOut});
+      if (samples.length>60) samples.shift();
+      networkSamples.set(r.key,samples);
+    }
+  }
+  const table = tables.asns;
+  table.setRows(rows);
+  // Keep the selected traffic snapshot stable while delayed exchange lookups finish.
+  const panel = table.sheetPanel;
+  if (panel?.isConnected && panel._built && !selectionIn(panel)) {
+    const row = rows.find(r=>r.key===table.expanded);
+    if (row) {
+      const chart = $('[data-chart]',panel);
+      if (chart) patchHtml(chart,networkChart(row));
+      if (row.share!=null) {
+        const info=renderPeer(row);
+        for (const [name,html] of Object.entries(info.sections)) patchHtml($('[data-sec="'+name+'"]',panel),html);
+      }
+    }
+  }
   renderPeerEmpty(d);
+  if (d.unavailable) {
+    $('#pdbNote').textContent='Peering unavailable';
+    $('#networkSummary').textContent='Peering information unavailable';
+    $('#peerExplain')._variants = {};
+    renderPeerNote();
+    return;
+  }
   const own = $('#peerOwn');
   if (!peerState.editing) {
     const h = renderOwn(d);
@@ -1911,30 +2044,41 @@ async function loadPeering() {
   const mix = $('#peerMix');
   const mh = renderMix(d);
   if (mix._h !== mh) { mix.innerHTML = mh; mix._h = mh; }
-  // One line above the table that says what "Share" is a share of.
+  // Compact traffic summary and optional network controls.
   const ownNames = (d.own.asns || []).map(a => {
     const r = (d.ownPdb || []).find(x => x.asn === a);
     return `AS${a}${r && r.found && r.name ? ' ' + r.name : ''}`;
   }).join(', ');
-  const ex = `Off-net traffic <b>${esc(fmtBytes(d.offNet))}</b>${ownNames ? " · Excludes " + esc(ownNames) : ""}`;
-  // With the cards hidden, the same line carries their headline figures.
+
   const total = d.local + d.onNet + d.offNet;
   const share = v => (total ? (100 * v / total).toFixed(1) : '0.0') + '%';
   const brief = `${ownNames ? `<b>${esc(ownNames)}</b> · ` : ''}Off-net <b>${share(d.offNet)}</b> ${esc(fmtBytes(d.offNet))} · On-net <b>${share(d.onNet)}</b> ${esc(fmtBytes(d.onNet))}`;
-  $('#peerExplain')._variants = {brief, full:ex};
+  const common = new Set(d.networks.flatMap(n=>(n.common||[]).map(x=>x.id)));
+  const summary = $('#networkSummary');
+  const stat = (label,value)=>`<div><span>${label}</span><strong>${value}</strong></div>`;
+  const expanded = !$('#peerTop').hidden;
+  const current = ownNames || (d.detecting ? 'Detecting…' : 'Set network');
+  const mixBar = $('.mixbar',mix).outerHTML;
+  const html = `<button class="btn plain" id="ownToggle" aria-expanded="${expanded}" aria-controls="peerTop" title="Network and traffic details">${stat('Your network',esc(current))}</button>
+    <div class="summary-mix">${mixBar}<span>Off-net ${share(d.offNet)} · On-net ${share(d.onNet)} · Local ${share(d.local)}</span></div>
+    ${stat('Off-net traffic',fmtBytes(d.offNet))}${stat('External networks',rows.filter(r=>r.share!=null).length)}${stat('Shared exchanges',common.size)}`;
+  patchHtml(summary,html);
+  $('#peerExplain')._variants = {brief};
   renderPeerNote();  const pending = d.networks.filter(n => n.pending).length;
   $('#pdbNote').textContent = d.pdbError ? `PeeringDB: ${d.pdbError}` : pending ? `Fetching PeeringDB data for ${pending} network${pending === 1 ? '' : 's'}…` : '';
 }
 
 function renderPeerNote() {
   const el = $('#peerExplain');
-  const html = el._variants?.[$('#peerTop').hidden ? 'brief' : 'full'] || '';
+  const html = $('#networkSummary').hidden ? el._variants?.brief || '' : '';
+  el.parentElement.hidden = !html;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
 }
 // The cards leave about two table rows in a short window, so they start hidden
 // there. An explicit choice is kept.
 function showPeerSummary(show) {
-  $('#peerTop').hidden = !show;
+  $('#networkSummary').hidden = !show;
+  if (!show) { $('#peerTop').hidden = true; $('#ownToggle')?.setAttribute('aria-expanded','false'); }
   const button = $('#peerSummary');
   button.textContent = show ? 'Hide summary' : 'Show summary';
   button.setAttribute('aria-expanded', String(show));
@@ -1942,9 +2086,35 @@ function showPeerSummary(show) {
 }
 
 function initPeeringUI() {
-  showPeerSummary(saved.get('peerSummary', innerHeight > 900));
+  initSeg($('#networkViews'),setNetworkView);
+  tables.asns.el.addEventListener('click',e=>{
+    const button=e.target.closest('[data-network-open]');
+    if (!button) return;
+    const key=button.closest('tr').dataset.key;
+    networkSection=button.dataset.networkOpen;
+    if (tables.asns.expanded===key) tables.asns.sheetPanel?.querySelector('[data-network-section="'+networkSection+'"]')?.click();
+    else tables.asns.toggle(key);
+  });
+  setNetworkView(networkView);
+  $('#exchangeToggle').onclick=()=>{
+    const map=$('#exchangeMap');
+    map.hidden=!map.hidden;
+    $('#exchangeToggle').setAttribute('aria-expanded',String(!map.hidden));
+    exchangeMap();
+  };
+  $('#exchangeMap').onclick=e=>{
+    const key=e.target.closest('[data-exchange-asn]')?.dataset.exchangeAsn;
+    if (key) { networkSection='peering'; tables.asns.toggle(key); }
+  };
+  $('#networkSummary').onclick=e=>{
+    const toggle=e.target.closest('#ownToggle');
+    if (!toggle) return;
+    $('#peerTop').hidden=!$('#peerTop').hidden;
+    toggle.setAttribute('aria-expanded',String(!$('#peerTop').hidden));
+  };
+  showPeerSummary(saved.get('peerSummary', innerHeight >= 750));
   $('#peerSummary').onclick = () => {
-    const show = $('#peerTop').hidden;
+    const show = $('#networkSummary').hidden;
     saved.set('peerSummary', show);
     showPeerSummary(show);
   };
@@ -1969,7 +2139,7 @@ function initPeeringUI() {
     } catch (err) { toast(err.message); }
     peerState.editing = false;
     own._h = '';
-    invalidate('peering');
+    invalidate('asns');
   });
 }
 
@@ -2234,7 +2404,7 @@ async function loadIPs() {
     tables.ips.expandKey(ip);
   }
 }
-async function loadASNs() { tables.asns.setRows(await api('/api/asns?period=' + state.period)); }
+
 
 async function loadStatus() {
   const s = await api('/api/status');
@@ -3105,7 +3275,7 @@ const inspector = {
   clearTimer: 0,
   show(table, panel) {
     if (this.owner && this.owner !== table) { const o = this.owner; this.owner = null; o.collapse(); }
-    if (table === tables.peers) closeRouteSheet();
+    if (table === tables.asns) closeRouteSheet();
     this.owner = table;
     clearTimeout(this.clearTimer);
     const body = $('#inspBody');
@@ -3814,9 +3984,6 @@ function tick() {
     every('x-asns', xiv, () => tables.asns.refreshExpanded());
   } else if (state.tab === 'monitors') {
     every('monseries', live ? 2000 : 20000, loadMonSeries);
-  } else if (state.tab === 'peering') {
-    every('peering', live ? 5000 : 20000, loadPeering);
-    every('x-peers', xiv, () => tables.peers.refreshExpanded());
   } else if (state.tab === 'system') {
     every('system', 2000, loadSystem);
   } else if (state.tab === 'tools') {
@@ -3985,6 +4152,8 @@ const allSegs = () => $$('.seg');
 
 function setPeriod(p) {
   if (p !== state.period) {
+    networkSamples.clear();
+    if (inspector.owner === tables.asns) tables.asns.collapse();
     for (const table of allTables) {
       table.nextRows = null;
       table.setPause('');
@@ -3999,6 +4168,10 @@ function setPeriod(p) {
 
 const shownTabs = new Set();
 function setTab(t) {
+  if (t==='peering') { t='asns'; setNetworkView('peering'); }
+  if (t!=='asns') closeRouteSheet();
+  if (t==='asns') requestAnimationFrame(()=>placeThumb($('#networkViews')));
+  if (t!=='ips') { $('#backNetwork').hidden=true; networkReturn=null; }
   if (inspector.owner) inspector.owner.collapse();
   // A tab shown before still has its rows. Paint those first and fetch once the
   // switch has settled, so rebuilding the table cannot drop frames in it.
@@ -4048,7 +4221,26 @@ function syncTitleBar() {
   if (typeof window.nmSetDark === 'function') window.nmSetDark(dark).catch(() => {});
 }
 
+$('#backNetwork').onclick = async () => {
+  const from = networkReturn;
+  if (!from) return;
+  setTab('asns');
+  const t = tables.asns;
+  t.wrap.scrollTo(from.left,from.top);
+  if (state.period !== from.period || !t.ents.has(from.key)) return;
+  networkSection = from.section;
+  await t.toggle(from.key);
+  const search = t.sheetPanel?.querySelector('#networkIPSearch');
+  if (search) { search.value = from.filter; search.oninput(); }
+  $('#inspBody').scrollTop = from.scroll;
+};
 function showRemoteIPs({ip, asn}) {
+  const t = tables.asns;
+  networkReturn = inspector.owner === t ? {
+    key:t.expanded, section:networkSection, period:state.period, left:t.wrap.scrollLeft, top:t.wrap.scrollTop,
+    scroll:$('#inspBody').scrollTop, filter:$('#networkIPSearch')?.value || ''
+  } : null;
+  $('#backNetwork').hidden = !networkReturn;
   const inp = $('input.filter[data-table="ips"]');
   if (ip && state.hidePrivate) {
     state.hidePrivate = false;
@@ -4260,10 +4452,17 @@ document.addEventListener('keydown', e => {
     const inp = $$('input.filter', sec).filter(i => i.offsetParent).pop();
     if (inp) { e.preventDefault(); inp.focus(); }
   }
+  if (inspector.owner===tables.asns && tables.asns.sheetPanel && ['ArrowUp','ArrowDown'].includes(e.key) &&
+      !e.target.closest('input,textarea,select,dialog,[role=separator]') && !$('dialog[open]')) {
+    e.preventDefault();
+    const step=e.key==='ArrowUp'?-1:1;
+    tables.asns.sheetPanel.querySelector('[data-step="'+step+'"]')?.click();
+    return;
+  }
   if (e.key === 'F1') { e.preventDefault(); openHelp(); return; }
   if (e.key === 'Escape' && !$$('dialog[open]').length) {
     // Close the innermost thing first: an expanded row in the panel, then the panel.
-    if (state.tab === 'peering' && $('#routeSheet').classList.contains('open') && tables.peers.expanded == null) closeRouteSheet();
+    if (state.tab === 'asns' && $('#routeSheet').classList.contains('open') && tables.asns.expanded == null) closeRouteSheet();
     else if (state.tab === 'apps' && state.app && tables.flows.expanded == null) closeApp();
     else allTables.forEach(t => t.collapse());
   }
@@ -4286,6 +4485,7 @@ function showActions() {
   const isTarget = query && !/\s/.test(query);
   if (isTarget) actions.push(['Prepare test for '+query, () => target(query)]);
   for (const value of saved.get('toolRecent', [])) actions.push(['Recent target · '+value, () => target(value)]);
+  for (const view of $$('#networkViews button')) actions.push(['Networks · '+view.textContent,()=>{setTab('asns');setNetworkView(view.dataset.value);}]);
   for (const tab of $$('#tabSeg [data-tab]')) actions.push(['Open '+tab.textContent.trim(), () => setTab(tab.dataset.tab)]);
   for (const button of $$('#systemViews button')) {
     actions.push(['System · '+button.textContent, () => { setTab('system'); showSystemView(button.dataset.value); }]);
@@ -4417,7 +4617,7 @@ for (const button of $$('[data-export]')) {
   densitySelectors.push(select);
 }
 setTableDensity(saved.get('tableDensity','compact') === 'comfortable' ? 'comfortable' : 'compact');
-const columnLabels = {apps:'Application',flows:'Endpoint',ips:'Remote IP',asns:'Network',peers:'Peering',ifaces:'Adapter',disks:'Disk',procs:'Process'};
+const columnLabels = {apps:'Application',flows:'Endpoint',ips:'Remote IP',asns:'Network',ifaces:'Adapter',disks:'Disk',procs:'Process'};
 for (const [id,title] of Object.entries(columnLabels)) {
   const table = tables[id];
   if (id === 'apps' || table.opts.expand) table.addPauseControl(title);

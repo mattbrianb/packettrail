@@ -767,10 +767,10 @@ table.mini tr.shared td { font-weight: 600; }
 /* With the summary open in a short window, scroll the page past it instead of
    squeezing the table into what is left. */
 @media (max-height: 900px) {
-  #tab-peering { overflow: auto; }
-  #tab-peering > .peer-top { flex: none; }
-  #tab-peering > .panel { flex: 1 0 auto; height: 100%; min-height: 260px; }
-  #tab-peering > .peer-top[hidden] ~ .panel { flex: 1; height: auto; min-height: 0; }
+  #tab-asns { overflow: auto; }
+  #tab-asns > .peer-top { flex: none; }
+  #tab-asns > .panel { flex: 1 0 auto; height: 100%; min-height: 260px; }
+  #tab-asns > .peer-top[hidden] ~ .panel { flex: 1; height: auto; min-height: 0; }
 }
 
 /* path diagrams */
@@ -2229,4 +2229,44 @@ button.btn.primary:hover:enabled svg { color:currentColor; }
   #toolGlobal #compareForm {display:block; height:auto; overflow:auto}
   #compareForm > .comparison-setup,#compareForm > .comparison-output {overflow:visible; padding:14px}
   .comparison-setup {border-right:0;border-bottom:1px solid var(--edge)}
+}
+
+/* Networks workspace and shared inspector */
+.network-bar, .exchange-line {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: none;
+}
+.network-bar h2 { margin: 0 8px; font-size: 15px; }
+#exchangeMap { padding: 12px 16px; max-height: 22vh; overflow: auto; flex: none; }
+.exchange-line { margin-top: 8px; }
+#peerTop { max-height: 25vh; overflow: auto; }
+#tab-asns .toolbar .search { flex: 1 1 200px; min-width: 150px; max-width: 310px; }
+#pdbNote:empty { display: none; }
+#tab-asns .toolbar { flex-wrap: wrap; }
+#t-asns [data-network-open] { background: transparent; color: var(--accent); min-width: 28px; }
+#t-asns [data-network-open]:hover { background: var(--fill); }
+.network-inspector { min-width: 0; }
+.network-inspector .network-bar { margin-block: 15px; }
+.network-inspector [aria-pressed=true], #exchangeToggle[aria-expanded=true] { background: var(--fill); color: var(--accent); }
+.network-inspector [data-sec]:is([data-sec=ips],[data-sec=prefixes],[data-sec=ixes]) { overflow-x: auto; }
+.network-inspector .xtitle { margin: 18px 0 8px; }
+.network-inspector .mini td { overflow-wrap: anywhere; }
+#networkIPSearch { width: min(100%,320px); }
+
+.network-summary {
+  display: grid; grid-template-columns: minmax(130px,1.35fr) minmax(240px,1.7fr) repeat(3,1fr);
+  align-items: center; gap: 16px; padding: 12px 18px; flex: none;
+}
+.network-summary > * { min-width: 0; }
+.network-summary span { display: block; font-size: 12px; color: var(--text-2); font-weight: 500; }
+.network-summary strong { display: block; font-size: 16px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ownToggle { text-align: left; justify-content: flex-start; padding: 4px 8px; margin: -4px -8px; color: var(--text); }
+#ownToggle > div { min-width: 0; }
+.summary-mix .mixbar { height: 7px; margin: 0 0 8px; }
+.network-inspector button.btn[aria-pressed=true] { background: var(--fill-strong); color: var(--text); outline: 1px solid var(--edge); }
+@media(max-width:1150px) {
+  .network-summary { grid-template-columns: 1.3fr repeat(3,1fr); }
+  .summary-mix { display:none; }
+}
+@media(max-width:780px) {
+  .network-summary { grid-template-columns: 1fr 1fr; }
 }

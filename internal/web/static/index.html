@@ -63,7 +63,6 @@
     <button type="button" role="tab" data-tab="apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Applications</button>
     <button type="button" role="tab" data-tab="ips"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3Q4 12 12 21Q20 12 12 3"/></svg>Remote IPs</button>
     <button type="button" role="tab" data-tab="asns"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"/></svg>Networks</button>
-    <button type="button" role="tab" data-tab="peering"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>Peering</button>
     <button type="button" role="tab" data-tab="monitors"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Monitors</button>
     <button type="button" role="tab" data-tab="tools"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 4a6 6 0 0 0-6 8l-5 5a3 3 0 0 0 4 4l6-6a6 6 0 0 0 7-7l-4 4-4-4 4-4Z"/></svg>Tools</button>
     <button type="button" role="tab" data-tab="system"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v3M8 20h8"/></svg>System</button>
@@ -162,6 +161,7 @@
   <section class="tab" id="tab-ips" hidden>
     <div class="card panel full">
       <div class="toolbar">
+        <button hidden class="btn sm" id="backNetwork">← Networks</button>
         <label class="search">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <input type="search" class="filter" placeholder="Search IPs, hosts, apps, countries, ASNs" aria-label="Search remote IPs" data-table="ips">
@@ -176,21 +176,23 @@
   </section>
 
   <section class="tab" id="tab-asns" hidden>
-    <div class="card panel full">
-      <div class="toolbar">
-        <label class="search">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <input type="search" class="filter" placeholder="Search networks, organisations, countries, apps" aria-label="Search networks" data-table="asns">
-        </label>
-        <span class="count" id="count-asns"></span>
-        <div class="spacer"></div>
-        <button type="button" class="btn" data-export="asns"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
+    <div class="network-bar">
+      <h2>Networks</h2>
+      <div class="seg" id="networkViews" role="radiogroup" aria-label="Network preset">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button role="radio" data-value="overview">Overview</button>
+        <button role="radio" data-value="performance">Performance</button>
+        <button role="radio" data-value="peering">Peering</button>
       </div>
-      <div class="scroll" id="wrap-asns"><table id="t-asns"></table></div>
+      <div class="spacer"></div>
+      <button type="button" class="btn sm" id="peerSummary" aria-controls="networkSummary"></button>
+      <button class="btn sm" id="exchangeToggle" aria-expanded="false" aria-controls="exchangeMap">Exchange map</button>
+      <button type="button" class="btn" id="routeOpen" title="Trace the routes to your top networks and draw them as a tree">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="3" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="13" cy="3.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="13" cy="12.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.7 7.3 11.3 4.2M4.7 8.7l6.6 3.1" stroke="currentColor" stroke-width="1.4"/></svg>Route map</button>
     </div>
-  </section>
-  <section class="tab" id="tab-peering" hidden>
-    <div class="peer-top" id="peerTop">
+    <div id="exchangeMap" class="card" hidden></div>
+    <div class="card network-summary" id="networkSummary"></div>
+    <div class="peer-top" id="peerTop" hidden>
       <div class="card peer-own" id="peerOwn"></div>
       <div class="card peer-mix" id="peerMix"></div>
     </div>
@@ -198,17 +200,16 @@
       <div class="toolbar">
         <label class="search">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <input type="search" class="filter" placeholder="Search networks, policies, exchanges" aria-label="Search networks" data-table="peers">
+          <input type="search" class="filter" placeholder="Search network, ASN, app or exchange" aria-label="Search networks" data-table="asns">
         </label>
-        <span class="count" id="count-peers"></span>
+        <span class="count" id="count-asns"></span>
         <div class="spacer"></div>
         <span class="count" id="pdbNote"></span>
-        <button type="button" class="btn" id="routeOpen" title="Trace the routes to your top networks and draw them as a tree">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="3" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="13" cy="3.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="13" cy="12.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.7 7.3 11.3 4.2M4.7 8.7l6.6 3.1" stroke="currentColor" stroke-width="1.4"/></svg>Route map</button>
-        <button type="button" class="btn" data-export="peers"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
+
+        <button type="button" class="btn" data-export="asns"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
       </div>
-      <div class="peer-note"><p class="table-note" id="peerExplain"></p><button type="button" class="btn sm" id="peerSummary" aria-controls="peerTop"></button></div>
-      <div class="scroll" id="wrap-peers"><table id="t-peers"></table>
+      <div class="peer-note"><p class="table-note" id="peerExplain"></p></div>
+      <div class="scroll" id="wrap-asns"><table id="t-asns"></table>
         <div class="empty" id="peerEmpty" hidden><div><strong></strong><span></span></div><button type="button" class="btn primary sm" hidden>Download GeoIP databases</button></div>
       </div>
     </div>
@@ -632,8 +633,8 @@
           <dt>Applications</dt><dd>Select an app to see remote addresses and ports. Sort by Total and pause the list to inspect a busy connection. Select a row to copy its IP or run diagnostics. Traffic chart toggles the graph and extra statistics. Click it again, click anywhere outside the panel, or press Esc to close it.</dd>
           <dt>Columns</dt><dd>Drag a header divider or focus it and press the left or right arrow key. Resizing shifts the columns to the right without changing their widths. Double-click to restore one column, or choose Reset widths in Columns to reset the whole table. Fit to width adapts traffic tables as you resize. Choose individual fields or All for a fixed selection. Some selections require horizontal scrolling.</dd>
           <dt>Remote IPs</dt><dd>Every remote address, with location, network (ASN), hostname and path quality. Click a row to open its details in the panel on the right, with diagnostics. Click another row to switch, or anywhere outside the panel to close it. <i>Hide LAN &amp; private</i> hides local addresses.</dd>
-          <dt>Networks</dt><dd>Traffic per network operator (ASN). Click one to see, on the right, which of its prefixes and IPs carry your traffic.</dd>
-          <dt>Peering</dt><dd>Your busiest networks matched against PeeringDB: their peering policy and the internet exchanges you share. <i>Route map</i> traces the path to your top 8 networks and shows where each one leaves your network. Share measures each network’s portion of off-net traffic, excluding LAN and your own networks.</dd>
+          <dt>Networks</dt><dd>Overview shows traffic by network. Performance compares latency, loss and retransmissions. Select a network to inspect its prefixes, remote IPs and exchange presence. Recent rates are sampled while Networks is open. Select your network in the summary to change detection settings.</dd>
+          <dt>Networks · Peering</dt><dd>Your busiest networks matched against PeeringDB: their peering policy and the internet exchanges you share. <i>Route map</i> traces the path to your top 8 networks and shows where each one leaves your network. Share measures each network’s portion of off-net traffic, excluding LAN and your own networks.</dd>
           <dt>Monitors</dt><dd>Continuous ping or TCP checks to hosts you choose, such as your gateway or DNS servers, with loss and latency history. They keep running while you use other tabs. <i>Pause all</i> stops them without losing history.</dd>
           <dt>Tools</dt><dd>MTR, traceroute, ping or a TCP ping to any IP address or hostname, including ones this PC hasn't talked to.</dd>
           <dt>System</dt><dd>Overview shows CPU, memory, disk activity and TCP/IP statistics. Switch to Network adapters, Disks or Processes for a dedicated table.</dd>
@@ -649,7 +650,7 @@
           <dt>Loss ↓ (est.)</dt><dd>Download side: the share of received data where your PC noticed a gap, meaning packets were lost or reordered on the way to you. Yellow above 0.5%, red above 2%. Windows in admin mode only.</dd>
           <dt>Retrans ↑</dt><dd>Upload side: the share of sent data TCP had to send again. Yellow above 1%, red above 5%.</dd>
           <dt>Port</dt><dd><code>→ 443</code> means this PC connected out to remote port 443. <code>← 3389</code> means another host connected in to local port 3389.</dd>
-          <dt>Share</dt><dd>On the Peering tab: a network's part of all the traffic this PC exchanged with networks outside your own (off-net) in the selected period. Your own network (on-net) and LAN traffic aren't counted. A high share with no shared exchange is where peering would help most.</dd>
+          <dt>Share</dt><dd>In Networks → Peering: a network's part of all the traffic this PC exchanged with networks outside your own (off-net) in the selected period. Your own network (on-net) and LAN traffic aren't counted. A high share with no shared exchange is where peering would help most.</dd>
           <dt>A dash (–)</dt><dd>Nothing measured yet. It is not the same as zero.</dd>
         </dl>
       </section>
@@ -682,7 +683,7 @@
         <ul>
           <li>Globalping receives the target, selected probe locations and test options. Remote measurements may be public, including DNS names and HTTPS paths. Anycast targets can reach different servers from different locations.</li>
           <li>Reverse-DNS queries to your normal DNS server.</li>
-          <li>Anonymous PeeringDB lookups by AS number, on the Peering tab.</li>
+          <li>Anonymous PeeringDB lookups by AS number, when Networks is open.</li>
           <li>The probes you start: diagnostics, monitors and the route map. ISP detection also sends a few pings towards 1.1.1.1, at most every 6 hours.</li>
           <li>The free DB-IP Lite GeoIP databases: included with the Windows installer, refreshed after an app upgrade or when you click <i>Download latest</i> in Settings.</li>
           <li>Public PacketTrail release metadata from GitHub, checked at launch and every 12 hours. An update file downloads only when you click <i>Download update</i>. History and test results are never sent.</li>

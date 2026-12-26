@@ -317,7 +317,7 @@ playButton.onclick = () => {
 for (const button of stage.querySelectorAll('[data-demo]')) {
   button.onclick = () => {
     const view = demoView = button.dataset.demo;
-    if (view === 'ips') filterDemoIPs();
+    if (view === 'ips') { filterDemoIPs(); document.getElementById('demoNetworksBack').hidden=true; }
     if (view !== 'tools' && timer) cancelDemo();
     if (view !== 'apps') stop(); else play();
     playButton.hidden = reduce.matches || view !== 'apps';
@@ -337,13 +337,68 @@ function filterDemoIPs(asn) {
   demoClearAsn.hidden = !asn;
 }
 demoClearAsn.onclick = () => filterDemoIPs();
-for (const link of stage.querySelectorAll('[data-view-asn]')) {
-  link.onclick = () => {
-    stage.querySelector('[data-demo="ips"]').click();
-    filterDemoIPs(link.dataset.viewAsn);
-    demoClearAsn.focus({preventScroll:true});
-  };
+const networksDemo = [
+  {name:'Valve',asn:'32590',traffic:'362 MB',share:'64%',rtt:'46 ms',loss:'0.1%',policy:'Selective',ix:'Frankfurt'},
+  {name:'Cloudflare',asn:'13335',traffic:'147 MB',share:'26%',rtt:'46.9 ms',loss:'0%',policy:'Open',ix:'Cape Town'},
+  {name:'Microsoft',asn:'8075',traffic:'56 MB',share:'10%',rtt:'121 ms',loss:'0.3%',policy:'Selective',ix:'Johannesburg'}
+];
+const presetsDemo = {
+  Overview:['Traffic','Off-net share','traffic','share'],
+  Performance:['Avg RTT','Loss ↓','rtt','loss'],
+  Peering:['Policy','Shared IX','policy','ix']
+};
+const networkPanel = stage.querySelector('[data-panel="map"]');
+const demoNetworkTable = document.getElementById('demoNetworks');
+const demoDetail = document.getElementById('networkSample');
+function showNetworkPreset(name) {
+  const [a,b,key1,key2]=presetsDemo[name];
+  for (const button of networkPanel.querySelectorAll('[data-preset]')) button.setAttribute('aria-pressed',button.dataset.preset===name);
+  demoNetworkTable.innerHTML=`<thead><tr><th>Network</th><th>ASN</th><th>${a}</th><th>${b}</th></tr></thead>
+    <tbody>${networksDemo.map(n=>`<tr><td><button data-network="${n.asn}">${n.name}</button></td><td>AS${n.asn}</td><td>${n[key1]}</td><td>${n[key2]}</td></tr>`).join('')}</tbody>`;
 }
+function showNetworkSample(asn, section) {
+  const n=networksDemo.find(item=>item.asn===asn);
+  const row=stage.querySelector('[data-sample-asn="'+asn+'"]');
+  const detail = {
+    Overview:n.traffic+' · '+n.rtt+' RTT · '+n.loss+' loss',
+    'Remote IPs':row.cells[0].textContent+' · '+row.cells[1].textContent,
+    Peering:n.policy+' policy · Shared exchange in '+n.ix
+  };
+  demoDetail.innerHTML=`<div class="demo-controls"><strong>${n.name} · AS${asn}</strong><button data-dismiss>Close</button></div>
+    <div class="demo-controls">${Object.keys(detail).map(k=>`<button data-section="${k}" aria-pressed="${section===k}">${k}</button>`).join('')}</div>
+    <p>${detail[section]}</p><div class="demo-controls"><button data-view-asn="${asn}">Open filtered list ↗</button></div>`;
+  demoDetail.dataset.asn=asn;
+  demoDetail.hidden=false;
+  demoDetail.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+}
+networkPanel.onclick=e=>{
+  const b=e.target.closest('button');
+  if (!b) return;
+  if (b.id==='demoRoute') {
+    const route=document.getElementById('demoRoutePanel');
+    route.hidden=!route.hidden;
+    b.setAttribute('aria-expanded',String(!route.hidden));
+  }
+  if (b.dataset.preset) showNetworkPreset(b.dataset.preset);
+  if (b.dataset.network) showNetworkSample(b.dataset.network,networkPanel.querySelector('[data-preset][aria-pressed=true]').dataset.preset==='Peering'?'Peering':'Overview');
+  if (b.dataset.section) showNetworkSample(demoDetail.dataset.asn,b.dataset.section);
+  if (b.hasAttribute('data-dismiss')) {
+    demoDetail.hidden=true;
+    networkPanel.querySelector('[data-network="'+demoDetail.dataset.asn+'"]').focus({preventScroll:true});
+  }
+  if (b.dataset.viewAsn) {
+    stage.querySelector('[data-demo="ips"]').click();
+    filterDemoIPs(b.dataset.viewAsn);
+    document.getElementById('demoNetworksBack').hidden=false;
+    demoClearAsn.focus({preventScroll:true});
+  }
+};
+document.getElementById('demoNetworksBack').onclick=()=>{
+  stage.querySelector('[data-demo="map"]').click();
+  demoDetail.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+};
+networkPanel.onkeydown=e=>{ if(e.key==='Escape') demoDetail.querySelector('[data-dismiss]')?.click(); };
+showNetworkPreset('Overview');
 
 function refreshDemoRows() {
   const query=searchDemo.value.trim().toLowerCase();

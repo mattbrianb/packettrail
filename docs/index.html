@@ -15,10 +15,10 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="site.css?v=ice100">
+<link rel="stylesheet" href="site.css?v=networks100">
 <script src="os.js"></script>
 <script>try { var v = new URLSearchParams(location.search).get('view') || localStorage.getItem('pt.view'); if (v === 'engineer') document.documentElement.dataset.reg = 'eng'; } catch (e) {}</script>
-<script type="module" src="site.js?v=peering-limits"></script>
+<script type="module" src="site.js?v=networks100"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -107,7 +107,6 @@
             <button data-demo="apps" aria-pressed="true" title="Applications" aria-label="Applications"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Applications</span></button>
             <button data-demo="ips" aria-pressed="false" title="Remote IPs" aria-label="Remote IPs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3Q4 12 12 21Q20 12 12 3"/></svg><span>Remote IPs</span></button>
             <button data-demo="map" aria-pressed="false" title="Networks" aria-label="Networks"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"/></svg><span>Networks</span></button>
-            <button data-demo="peering" aria-pressed="false" title="Peering" aria-label="Peering"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg><span>Peering</span></button>
             <button data-demo="monitors" aria-pressed="false" title="Monitors" aria-label="Monitors"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Monitors</span></button>
             <button data-demo="tools" aria-pressed="false" title="Tools" aria-label="Tools"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 4a6 6 0 0 0-6 8l-5 5a3 3 0 0 0 4 4l6-6a6 6 0 0 0 7-7l-4 4-4-4 4-4Z"/></svg><span>Tools</span></button>
             <button data-demo="system" aria-pressed="false" title="System" aria-label="System"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v3M8 20h8"/></svg><span>System</span></button>
@@ -124,7 +123,7 @@
             </svg>
           </div>
           <div class="demo-panel" data-panel="ips" hidden>
-            <div class="demo-controls"><strong id="demoIpHeading">Remote IPs · Sample connections</strong><button id="demoClearAsn" hidden>Clear</button></div>
+            <div class="demo-controls"><strong id="demoIpHeading">Remote IPs · Sample connections</strong><button id="demoNetworksBack" hidden>← Networks</button><button id="demoClearAsn" hidden>Clear</button></div>
             <table><thead><tr><th>Address</th><th>Application</th><th>RTT</th></tr></thead><tbody>
               <tr data-sample-asn='32590'><td>203.0.113.8</td><td>steam.exe</td><td>46 ms</td></tr>
               <tr data-sample-asn='13335'><td>198.51.100.4</td><td>chrome.exe</td><td>46.9 ms</td></tr>
@@ -140,17 +139,16 @@
             </tbody></table>
           </div>
           <div class="demo-panel" data-panel="map" hidden>
-            <strong>Route map · Estimated IP locations</strong>
+            <div class="demo-controls"><strong>Networks</strong><button data-preset="Overview">Overview</button><button data-preset="Performance">Performance</button><button data-preset="Peering">Peering</button></div>
+            <table id="demoNetworks"></table>
+            <small>Sample networks · Select a name for details</small>
+            <aside id="networkSample" aria-label="Network details" hidden></aside>
+            <div class="demo-controls"><button id="demoRoute" aria-expanded="false" aria-controls="demoRoutePanel">Route map</button></div><div hidden id="demoRoutePanel">
             <template id="demoMap"><svg viewBox="290 60 145 205" role="img" aria-label="Sample hops from Cape Town through London to Frankfurt">
               <image href="assets/world-land.svg" width="720" height="360"/>
               <path d="M397 248L360 77L377 80" stroke="#43afff" stroke-width="1.6" fill="none"/>
               <g fill="#4aea7d"><circle cx="397" cy="248" r="3"/><circle cx="360" cy="77" r="3"/><circle cx="377" cy="80" r="3"/></g>
-            </svg></template><span>Cape Town → London → Frankfurt</span>
-          </div>
-          <div class="demo-panel" data-panel="peering" hidden>
-            <strong>Peering · Sample networks</strong>
-            <table><thead><tr><th>Network</th><th>Organisation</th><th>Remote IPs</th></tr></thead>
-              <tbody><tr><td>AS32590</td><td>Valve</td><td><div class='demo-controls'><button data-view-asn='32590' aria-label='View remote IPs for Valve'>View remote IPs</button></div></td></tr><tr><td>AS13335</td><td>Cloudflare</td><td><div class='demo-controls'><button data-view-asn='13335' aria-label='View remote IPs for Cloudflare'>View remote IPs</button></div></td></tr><tr><td>AS8075</td><td>Microsoft</td><td><div class='demo-controls'><button data-view-asn='8075' aria-label='View remote IPs for Microsoft'>View remote IPs</button></div></td></tr></tbody></table>
+            </svg></template><span>Cape Town → London → Frankfurt · Estimated IP locations</span></div>
           </div>
           <div class="demo-panel" data-panel="monitors" hidden>
             <div class="demo-controls"><strong>Cloudflare DNS</strong><span id="demoHealth">Responding</span><button id="demoPause">Pause</button></div>
@@ -234,8 +232,8 @@
       <figure class="shot bleed-r">
         <div class="crop" style="--cx:0;--cy:345;--cw:1600;--ch:530;--mcx:94;--mcy:345;--mcw:665;--mch:370">
           <picture>
-            <source srcset="assets/apps-light.png?v=ice100" media="(prefers-color-scheme: light)">
-            <img src="assets/apps-dark.png?v=ice100" width="1600" height="900" loading="lazy" alt="PacketTrail's Applications table, sorted by Total rate, with chrome.exe at the top at 16.5 Mbps.">
+            <source srcset="assets/apps-light.png?v=networks100" media="(prefers-color-scheme: light)">
+            <img src="assets/apps-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="PacketTrail's Applications table, sorted by Total rate, with chrome.exe at the top at 16.5 Mbps.">
           </picture>
         </div>
         <figcaption class="sat sat-bl swap">
@@ -253,17 +251,17 @@
         <div class="swap">
           <div data-v="plain">
             <p>Every address an app connects to, with the company that owns it, the country and the city, and the website name the app looked up. Click any row and the details slide in.</p>
-            <ul class="ticks"><li>Grouped by company, so you see who gets your traffic</li><li>Lookups work offline and never leave your PC</li><li>See which exchanges your provider shares with each network</li></ul>
+            <ul class="ticks"><li>Open Networks to see traffic by provider and the addresses your apps contacted</li><li>City and network ownership lookups run offline</li><li>See which exchanges your provider shares with each network</li></ul>
           </div>
           <div data-v="eng">
             <p>Remote IPs with ASN, AS organisation, country and city from the DB-IP Lite databases (offline, cached), reverse DNS, and the hostname the app resolved, taken from the Windows DNS client.</p>
-            <ul class="ticks"><li>Open a network to see its remote IPs for the selected period</li><li>PeeringDB policy and common IXPs per network</li><li>Your own ASN, detected from the first public hop</li></ul>
+            <ul class="ticks"><li>Switch between Overview, Performance and Peering in Networks</li><li>Filter Remote IPs by exact ASN and compare shared exchanges</li><li>Your own ASN, detected from the first public hop</li></ul>
           </div>
         </div>
       </div>
       <figure class="shot">
         <div class="crop" style="--cx:0;--cy:345;--cw:1600;--ch:530;--mcx:960;--mcy:348;--mcw:640;--mch:400">
-          <img src="assets/ips-dark.png?v=ice100" width="1600" height="900" loading="lazy" alt="The Remote IPs table: each address with its rates, RTT, loss, country, city, ASN and owning organisation.">
+          <img src="assets/ips-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="The Remote IPs table: each address with its rates, RTT, loss, country, city, ASN and owning organisation.">
         </div>
         <figcaption class="sat sat-br swap">
           <span data-v="plain"><b>That one's Cloudflare, in Toronto</b><small>Owner and city come from offline lookups</small></span>
@@ -290,7 +288,7 @@
       </div>
       <figure class="shot bleed-r">
         <div class="crop" style="--cx:12;--cy:345;--cw:1576;--ch:523;--mcx:20;--mcy:490;--mcw:650;--mch:340">
-          <img src="assets/monitors-dark.png?v=ice100" width="1600" height="900" loading="lazy" alt="The Monitors view: Cloudflare, Google and Quad9 DNS with last, average, min/max, jitter, loss and an expanded latency timeline.">
+          <img src="assets/monitors-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="The Monitors view: Cloudflare, Google and Quad9 DNS with last, average, min/max, jitter, loss and an expanded latency timeline.">
         </div>
         <figcaption class="sat sat-bl swap">
           <span data-v="plain"><b>Cloudflare DNS: no drops</b><small>Steady around 11 ms for the last 10 minutes</small></span>
@@ -317,7 +315,7 @@
       </div>
       <figure class="shot bleed-l">
         <div class="crop" style="--cx:0;--cy:345;--cw:1570;--ch:535;--mcx:375;--mcy:395;--mcw:465;--mch:220">
-          <img src="assets/system-dark.png?v=ice100" width="1600" height="900" loading="lazy" alt="The System view: CPU, memory, disk and TCP retransmit tiles, a finding that memory is nearly full, and a 15-minute chart.">
+          <img src="assets/system-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="The System view: CPU, memory, disk and TCP retransmit tiles, a finding that memory is nearly full, and a 15-minute chart.">
         </div>
         <figcaption class="sat sat-br swap">
           <span data-v="plain"><b>Memory is nearly full</b><small>That alone can make everything feel slow</small></span>
@@ -340,14 +338,14 @@
       <div class="swap">
         <ul class="leaves" data-v="plain">
           <li><b>Name lookups</b> to your own DNS server, to show website names</li>
-          <li><b>Anonymous look-ups</b> of network owners, on the Peering tab</li>
+          <li><b>Anonymous look-ups</b> by network number when you open Networks</li>
           <li><b>The tests you start</b> yourself: traceroute, ping and monitors</li>
           <li><b>A free location database</b>, bundled with the Windows installer or refreshed after an app upgrade or from Settings</li>
           <li><b>PacketTrail updates</b>: a public GitHub release check when the app starts and every 12 hours; the new app downloads only if you choose it</li>
         </ul>
         <ul class="leaves" data-v="eng">
           <li><b>Reverse DNS</b> (PTR) via your configured resolver</li>
-          <li><b>PeeringDB</b> API queries by ASN, anonymous, Peering tab only</li>
+          <li><b>PeeringDB</b> API queries by ASN, anonymous, when Networks is open</li>
           <li><b>Probes you start</b>, plus a few ICMP probes towards 1.1.1.1 for ISP detection, at most every 6 hours</li>
           <li><b>DB-IP Lite</b> City and ASN, about 135 MB, included with the Windows installer or refreshed after an app upgrade or from Settings</li>
           <li><b>GitHub release metadata</b> at launch and every 12 hours; a release asset downloads only after you choose it in Settings</li>
@@ -477,6 +475,8 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
   <details id="v1.0.0" open>
     <summary>v1.0.0 <span>Official release</span></summary>
     <ul>
+      <li><strong>Networks</strong> brings traffic, performance and peering into one table. Switch presets to compare providers by volume, latency, loss or shared exchanges.</li>
+      <li>Open a network, select <strong>Remote IPs</strong> and choose <strong>Open filtered list</strong>. Return to the same network with the Networks button. The exchange map shows shared presence, while the route map traces actual paths.</li>
       <li>Find Packet Trail in Windows Start after installation. Warning values in light mode use coloured text without a yellow background. Blue &amp; ice is the default traffic palette.</li>
       <li>Pause live tables to inspect a connection, resize columns and copy addresses. See traffic by app, remote IP and network. Open a resizable details panel, choose columns and row density, and export filtered results to CSV.</li>
       <li>Monitor cards distinguish latency spikes from packet loss. Check the five-minute statistics against the timeline, or pause a monitor to keep the last reading.</li>
@@ -484,7 +484,6 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
       <li>View results alongside the Globalping controls. Choose probes by city, country or a combination such as <code>AS8075+ZA</code>, subject to availability.</li>
       <li>Measure download and upload separately with Cloudflare or a custom iperf3 server. Cloudflare runs seven transfers each way (62 MB total) and reports the 90th percentile for each direction.</li>
       <li>On macOS, see each app and its helpers together. Apps whose names differ only by capitalisation keep separate traffic histories.</li>
-      <li>Open a network in Peering and choose <strong>View remote IPs</strong> to see the addresses contacted during the selected period.</li>
       <li>Set download, upload and combined limits on Windows and in the macOS prototype. Windows requires administrator privileges and loads the bundled WinDivert driver when you apply a limit. Limits end when PacketTrail closes.</li>
       <li>End individual processes or groups on Windows, macOS and Linux when permitted. The process table hides unsupported metrics.</li>
       <li>Watch live iperf3 progress. Windows has a built-in client. Install it separately on macOS and Linux.</li>

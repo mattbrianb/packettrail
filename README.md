@@ -4,7 +4,7 @@ By Matthew Burnett · v1.0.0 · MIT licence
 
 PacketTrail shows which apps are using your connection, where their traffic
 goes and how much data moves in each direction. Select an app to inspect its
-connections, trace a route or track latency over time. From Peering, open a network to see the remote IPs your computer contacted. On Windows and macOS, set per-app download, upload or combined limits from the Applications tab.
+connections, trace a route or track latency over time. In Networks, select a provider to see the remote IPs your computer contacted. On Windows and macOS, set per-app download, upload or combined limits from the Applications tab.
 
 **[Download PacketTrail](https://mattbrianb.github.io/packettrail/#download)** ·
 [Try the interactive demo](https://mattbrianb.github.io/packettrail/#demo) ·
@@ -19,11 +19,15 @@ connections, trace a route or track latency over time. From Peering, open a netw
 </picture>
 
 <details>
-<summary>Explore Remote IPs, Monitors and System with sample data</summary>
+<summary>Explore Remote IPs, Networks, Monitors and System with sample data</summary>
 
 **Remote IPs** groups connections by destination so you can see which apps share a server.
 
 ![Remote IPs with hostnames, network owners and traffic totals](docs/assets/ips-dark.png)
+
+**Networks** combines Overview, Performance and Peering. Select an operator to inspect its prefixes, IPs and exchange presence.
+
+![Networks overview with traffic, RTT, packet loss and shared exchanges](docs/assets/asns-dark.png)
 
 **Monitors** records latency and packet loss while you use other tabs.
 
@@ -54,7 +58,7 @@ PacketTrail stores traffic history locally. Country, city and network lookups
 use local databases. If the files are missing, use **Settings → Download latest**.
 PacketTrail also checks for database refreshes after upgrades.
 
-Reverse DNS uses your resolver. Peering lookups send AS numbers to PeeringDB.
+Reverse DNS uses your resolver. Opening Networks sends AS numbers to PeeringDB.
 ISP detection can probe 1.1.1.1. PacketTrail checks GitHub for releases at
 launch and every 12 hours. Diagnostics and monitors contact their targets.
 Globalping uses an online probe directory and sends your test parameters to
@@ -135,8 +139,8 @@ leaves the PC, troubleshooting, and a button to replay the tour.
 | **Applications** | Every process with network activity, with its own icon (extracted from the executable on Windows), 60-second sparkline, PIDs, current ↓/↑ rate and the combined **Total rate** (sort by it to catch whatever is using the most bandwidth right now; it re-sorts live), bytes down/up/total, number of remote IPs and endpoints, first and last seen. Click an app to open its details. |
 | App detail | Resize the side panel by dragging its edge. Scroll through connections independently of the application list. Click another app to switch. Click the same app again, anywhere outside the panel, the ✕ or Esc to close it; the toolbar (period, units, appearance) leaves it open. Shows the app's rates, totals, RTT and loss as tiles, its traffic chart, and **every remote IP / port** it talked to: protocol, direction, DNS hostname, rates, bytes, path quality, country, city, ASN, AS organisation, reverse DNS, first and last seen. |
 | **Remote IPs** | The same, aggregated per remote IP across all apps, with country flags, the apps and ports involved. *Hide LAN / private* removes RFC 1918, CGNAT, link-local and similar ranges. Click a row for full details. |
-| **Networks (ASN)** | Traffic aggregated per ASN, with countries, IP count and apps. Click a row to see which of the network's prefixes and IPs carry your traffic. Useful for routing and peering decisions. |
-| **Peering**, **Monitors** | See [Path quality, peering and monitors](#path-quality-peering-and-monitors). |
+| **Networks (ASN)** | Use Overview for volume, Performance for rates and TCP quality, or [Peering](#peering) for off-net traffic and shared exchanges. |
+| **Monitors** | See [Path quality, peering and monitors](#path-quality-peering-and-monitors). |
 | **Tools** | Run local diagnostics, compare Globalping probes, measure throughput and manage app bandwidth limits. See [Tools tab](#tools-tab). |
 | **System** | CPU, memory, disks, network adapters, the TCP/IP stack and processes, with a list of things worth checking. See [System monitor](#system-monitor). |
 
@@ -169,7 +173,7 @@ leaves the PC, troubleshooting, and a button to replay the tour.
   - Times are `YYYY-MM-DD HH:MM:SS` local time.
   - The file is UTF-8 with a BOM so Excel opens it correctly. The delimiter is
     your Windows list separator.
-- **Details panel:** click a row in *Remote IPs*, *Networks* or *Peering* (or
+- **Details panel:** click a row in *Remote IPs* or *Networks* (or
   press Enter on it) to open its details in an inspector panel that slides in
   from the right, while the table stays usable on the left. Click another row
   to switch. Click the same row again, anywhere outside the panel, the ✕ or Esc to
@@ -342,14 +346,21 @@ episode can cover several lost packets.
 
 ### Peering
 
-The **Peering** tab shows how your traffic leaves your network.
-Open a network and select **View remote IPs** to see the addresses contacted
-in the selected period. The search matches the exact ASN. Use **Clear** to
-return to all addresses.
+In **Networks**, switch between **Overview**, **Performance** and **Peering**.
+Overview and Performance include local and unidentified traffic. Peering
+focuses on external networks with an ASN.
+
+Select a network to open its side panel. Choose **Remote IPs** to search
+addresses, hostnames or apps. **Open filtered list** shows the full Remote IPs
+table for that exact ASN and time period. Choose **← Networks** to return
+to the selected provider. Use the up and down arrows to compare providers.
+
+**Exchange map** shows shared exchange presence. It cannot confirm that
+your traffic crossed an exchange. Use **Route map** to trace the path.
 
 - **Your network:** found automatically from the first public hop on the path
   to 1.1.1.1. That is, it's the network of the router that hands you to the
-  internet. Click **Change** to enter your own AS numbers instead. That's
+  internet. Open **Your network** in the summary and select **Change** to enter your own AS numbers instead. That's
   useful if you work for the ISP or use a VPN; for example, add your
   employer's or VPN provider's AS number so its traffic counts as on-net.
 - **Traffic mix:** on-net (your AS numbers), off-net and local/private
