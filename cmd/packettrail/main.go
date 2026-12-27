@@ -252,7 +252,7 @@ func showRunning(url string, c config) {
 	}
 	release := platform.HoldInstallMutex()
 	defer release()
-	if platform.RunWindow(url, c.dataDir, "PacketTrail") {
+	if platform.RunWindow(url, c.dataDir, "Packet Trail") {
 		return
 	}
 	if closed := platform.OpenAppWindow(url, c.dataDir); closed != nil {
@@ -491,7 +491,7 @@ func run(c config) (string, error) {
 
 	runWindow := func() bool {
 		defer window.Store(false)
-		return platform.RunWindow(url, c.dataDir, "PacketTrail")
+		return platform.RunWindow(url, c.dataDir, "Packet Trail")
 	}
 	switch {
 	case c.headless:

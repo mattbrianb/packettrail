@@ -367,7 +367,7 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
 #demoSheet h2 {font-size:17px;margin:0;overflow-wrap:anywhere;}
 #demoSheet h3 {border-top:1px solid var(--hair);padding-top:16px;font-size:14px;margin:16px 0 6px;}
 #demoSheet p,.demo-panel p {color:var(--text-2);}
-.demo-panel details svg {height:84px;background:var(--fill);border-radius:6px;}
+#sampleTimeline svg {height:84px;background:var(--fill);border-radius:6px;}
 #demoLatency.paused {stroke:var(--text-3);}
 .demo-speeds {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .demo-speeds div {padding-block:12px;min-width:0;}
@@ -456,3 +456,28 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
 #networkSample .demo-controls {margin-bottom:16px;}
 #networkSample [data-dismiss] {margin-left:auto;}
 #demoRoute { margin:12px 0 0; }
+
+.demo-traffic strong {display:block;margin-bottom:9px;font-size:14px}
+.win-top {gap:16px;border-bottom:0;padding-bottom:8px}
+.kpis {grid-template-columns:repeat(2,minmax(106px,1fr));gap:14px}
+.kpi b {font-size:21px;line-height:1.45;white-space:nowrap}
+.kpi small,.demo-latency {font-size:11px;color:var(--text-2)}
+.demo-latency {display:flex;align-items:center;gap:14px;padding:6px 14px;border-block:1px solid var(--hair)}
+.demo-latency button {display:flex;gap:7px;align-items:center;background:transparent;color:inherit;padding:4px}
+.demo-latency b {color:var(--text)}
+.demo-latency i {background:var(--green,#36cb70)}
+#samplePin {padding:10px 0;border-bottom:1px solid var(--hair)}
+#timelineToggle {width:100%;text-align:left;padding:12px}
+.sample-meter {margin:5px 0 12px;height:5px;background:var(--rx-ink);border-radius:4px}
+.sample-meter.short {width:16.8%}
+@container (max-width:450px){
+ .win-top {grid-template-columns:minmax(0,1fr);gap:6px}
+ .win-chart {height:54px}
+ .kpi b {font-size:17px}
+ .kpis {grid-template-columns:repeat(2,1fr)}
+ .demo-latency {padding:5px 8px;gap:6px}
+}
+
+.demo-latency button,.pin-address,#timelineToggle {border:0;border-radius:5px;cursor:pointer;font:inherit;color:var(--text);background:var(--fill)}
+.pin-address {padding:4px 8px;color:var(--rx-ink)}
+.demo-latency button:hover,.pin-address:hover,#timelineToggle:hover {color:var(--rx-ink)}

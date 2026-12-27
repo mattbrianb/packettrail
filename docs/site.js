@@ -219,6 +219,8 @@ function draw(t, now) {
 }
 
 function plot() {
+  document.getElementById('peakDown').textContent = 'Peak ' + fmt(Math.max(...history.map(p=>p[0])));
+  document.getElementById('peakUp').textContent = 'Peak ' + fmt(Math.max(...history.map(p=>p[1])));
   const max = 80;
   const n = 80;
   const x = i => (i + (n - history.length)) * (400 / (n - 1));
@@ -335,6 +337,7 @@ function filterDemoIPs(asn) {
   for (const row of stage.querySelectorAll('[data-sample-asn]')) row.hidden = !!asn && row.dataset.sampleAsn !== asn;
   document.getElementById('demoIpHeading').textContent = asn ? 'Remote IPs · AS' + asn : 'Remote IPs · Sample connections';
   demoClearAsn.hidden = !asn;
+  document.getElementById('samplePin').hidden=true;
 }
 demoClearAsn.onclick = () => filterDemoIPs();
 const networksDemo = [
@@ -514,5 +517,35 @@ for (const tab of [compareTab,speedTab]) tab.onclick = () => {
 document.getElementById('demoPing').onclick = () => {
   const output = document.getElementById('samplePing');
   output.textContent = 'Running sample…';
-  setTimeout(() => {output.textContent = 'This PC   12.5 ms\nCape Town  2.1 ms\n\n$ ping 9.9.9.9\n4 received, 0% loss';},600);
+  setTimeout(() => {output.innerHTML = '<strong>Ping comparison</strong><br>This PC · 12.5 ms<div class="sample-meter"></div>Cape Town · 2.1 ms<div class="sample-meter short"></div>$ ping 9.9.9.9<br>4 received, 0% loss';},600);
+};
+
+document.getElementById('latencyJump').onclick=()=>stage.querySelector('[data-demo="monitors"]').click();
+const timelineToggle = document.getElementById('timelineToggle');
+timelineToggle.onclick=()=>{
+  const timeline=document.getElementById('sampleTimeline');
+  timeline.hidden=!timeline.hidden;
+  timelineToggle.setAttribute('aria-expanded',String(!timeline.hidden));
+};
+const samplePin=document.getElementById('samplePin');
+for (const button of stage.querySelectorAll('.pin-address')) {
+  const address=button.parentElement.firstChild.textContent.trim();
+  button.setAttribute('aria-label','Pin '+address);
+  button.onclick=()=>{
+    samplePin.hidden=false;
+    samplePin.querySelector('strong').textContent='Pinned · '+address;
+    const status=samplePin.querySelector('span');
+    status.textContent='';
+    samplePin.querySelector('button').onclick=()=>{status.textContent='Sample reply · '+button.closest('tr').lastElementChild.textContent;};
+    samplePin.querySelector('button:last-of-type').onclick=()=>{samplePin.hidden=true;button.focus();};
+  };
+}
+for(const button of stage.querySelectorAll('[data-sort]'))button.onclick=()=>{
+  const body=stage.querySelector('[data-panel="system"] tbody');
+  const value=row=>{
+    const text=row.cells[Number(button.dataset.sort)].textContent;
+    return parseFloat(text)*(text.includes('GB')?1024:1);
+  };
+  body.append(...Array.from(body.rows).sort((a,b)=>value(b)-value(a)));
+  for(const option of stage.querySelectorAll('[data-sort]'))option.setAttribute('aria-pressed',String(button===option));
 };

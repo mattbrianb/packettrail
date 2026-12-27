@@ -18,7 +18,7 @@ SignedUninstallerDir={#StoreUninstallerDir}
 #endif
 AppId={{E829287E-EF1E-45A6-A825-2B67A7FB87C8}
 AppName=Packet Trail
-VersionInfoProductName=PacketTrail
+VersionInfoProductName=Packet Trail
 VersionInfoVersion={#AppVersion}.0
 VersionInfoProductVersion={#AppVersion}.0
 AppVersion={#AppVersion}
@@ -64,4 +64,4 @@ Name: "{autodesktop}\Packet Trail"; Filename: "{app}\packettrail.exe"; Tasks: de
 Name: desktopicon; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Run]
-Filename: "{app}\packettrail.exe"; Description: "Launch PacketTrail"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\packettrail.exe"; Description: "Launch Packet Trail"; Flags: nowait postinstall skipifsilent

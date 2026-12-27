@@ -18,10 +18,10 @@ var appMenus = []struct {
 	title string
 	items []menuItem
 }{
-	{"PacketTrail", []menuItem{
-		{"Hide PacketTrail", "hide:", "h", false},
+	{"Packet Trail", []menuItem{
+		{"Hide Packet Trail", "hide:", "h", false},
 		{},
-		{"Quit PacketTrail", "performClose:", "q", true},
+		{"Quit Packet Trail", "performClose:", "q", true},
 	}},
 	{"Edit", []menuItem{
 		{"Undo", "undo:", "z", false},

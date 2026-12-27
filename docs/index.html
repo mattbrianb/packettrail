@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PacketTrail: see what's using your internet</title>
-<meta name="description" content="PacketTrail is a free, portable network monitor for Windows, macOS and Linux. See every app's live bandwidth, who it talks to and where, path quality, MTR and ping, and a check of the computer itself. Nothing sent to the cloud.">
+<title>Packet Trail: see what's using your internet</title>
+<meta name="description" content="Packet Trail is a free, portable network monitor for Windows, macOS and Linux. See every app's live bandwidth, who it talks to and where, path quality, MTR and ping, and a check of the computer itself. Nothing sent to the cloud.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
-<meta property="og:title" content="PacketTrail">
+<meta property="og:title" content="Packet Trail">
 <meta property="og:description" content="What's using my internet? See every app's live bandwidth and who it's talking to. Free, for Windows, macOS and Linux.">
 <meta property="og:image" content="https://mattbrianb.github.io/packettrail/assets/icon.png">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="site.css?v=networks100">
+<link rel="stylesheet" href="site.css?v=workspace100b">
 <script src="os.js"></script>
 <script>try { var v = new URLSearchParams(location.search).get('view') || localStorage.getItem('pt.view'); if (v === 'engineer') document.documentElement.dataset.reg = 'eng'; } catch (e) {}</script>
-<script type="module" src="site.js?v=networks100"></script>
+<script type="module" src="site.js?v=workspace100b"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#top" aria-label="PacketTrail, back to top">
+    <a class="brand" href="#top" aria-label="Packet Trail, back to top">
       <svg class="mark" viewBox="0 0 160 160" width="30" height="30" aria-hidden="true"><rect x="1" y="1" width="158" height="158" rx="36" class="mark-tile"/><path d="M43 120V86q0-10 10-10h48q19 0 19-19t-19-19H76" fill="none" stroke="#f2f2f4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="120" r="9" fill="#f2f2f4"/><rect x="61" y="23" width="30" height="30" rx="8" fill="#43afff"/><circle cx="73" cy="76" r="8" fill="#ff9a52"/></svg>
-      <span>PacketTrail</span>
+      <span>Packet Trail</span>
     </a>
     <nav class="links" aria-label="Sections">
       <a href="#what">Features</a>
@@ -45,7 +45,7 @@
         <button type="button" role="radio" data-set="plain">Plain</button>
         <button type="button" role="radio" data-set="eng">Engineer</button>
       </div>
-      <a class="gh" href="https://github.com/mattbrianb/packettrail" aria-label="PacketTrail on GitHub">
+      <a class="gh" href="https://github.com/mattbrianb/packettrail" aria-label="Packet Trail on GitHub">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         <span>GitHub</span>
       </a>
@@ -95,11 +95,11 @@
         <p class="fine" data-for="linux"><span data-arch-for="x64">Free · version 1.0.0 · x64</span><span data-arch-for="arm64">Free · version 1.0.0 · ARM64</span> · also <a href="#download">Windows and macOS</a></p>
       </div>
 
-      <div class="stage" id="demo" role="group" aria-label="Explore PacketTrail with sample data">
+      <div class="stage" id="demo" role="group" aria-label="Explore Packet Trail with sample data">
         <div class="win">
           <div class="win-bar">
             <svg class="win-mark" viewBox="0 0 160 160" width="18" height="18"><rect x="1" y="1" width="158" height="158" rx="36" class="mark-tile"/><path d="M43 120V86q0-10 10-10h48q19 0 19-19t-19-19H76" fill="none" stroke="#f2f2f4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="120" r="9" fill="#f2f2f4"/><rect x="61" y="23" width="30" height="30" rx="8" fill="#43afff"/><circle cx="73" cy="76" r="8" fill="#ff9a52"/></svg>
-            <b>PacketTrail</b><span class="win-host">DEMO-PC · windows</span>
+            <b>Packet Trail</b><span class="win-host">DEMO-PC · windows</span>
             <span class="pill-demo">Demo data</span>
           </div>
           <div class="demo-workspace">
@@ -110,28 +110,31 @@
             <button data-demo="monitors" aria-pressed="false" title="Monitors" aria-label="Monitors"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Monitors</span></button>
             <button data-demo="tools" aria-pressed="false" title="Tools" aria-label="Tools"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 4a6 6 0 0 0-6 8l-5 5a3 3 0 0 0 4 4l6-6a6 6 0 0 0 7-7l-4 4-4-4 4-4Z"/></svg><span>Tools</span></button>
             <button data-demo="system" aria-pressed="false" title="System" aria-label="System"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v3M8 20h8"/></svg><span>System</span></button>
-            <a href="#support" title="Support PacketTrail" aria-label="Support PacketTrail">♡ <span>Support</span></a>
+            <a href="#support" title="Support Packet Trail" aria-label="Support Packet Trail">♡ <span>Support</span></a>
           </div>
           <div class="demo-main">
           <div class="win-top">
-            <div class="kpis">
-              <div class="kpi"><span class="kpi-l"><i class="live rx"></i>Download</span><b id="kDown">21.6 Mbps</b></div>
-              <div class="kpi"><span class="kpi-l"><i class="live tx"></i>Upload</span><b id="kUp">1.75 Mbps</b></div>
+            <div class="demo-traffic"><strong>Network traffic</strong><div class="kpis">
+              <div class="kpi"><span class="kpi-l"><i class="live rx"></i>Download</span><b id="kDown">21.6 Mbps</b><small id="peakDown"></small></div>
+              <div class="kpi"><span class="kpi-l"><i class="live tx"></i>Upload</span><b id="kUp">1.75 Mbps</b><small id="peakUp"></small></div>
+            </div>
             </div>
             <svg class="win-chart" id="chart" viewBox="0 0 400 90" preserveAspectRatio="none">
               <path class="c-area" d=""/><path class="c-rx" d=""/><path class="c-tx" d=""/>
             </svg>
           </div>
+          <div class="demo-latency">Latency <button id="latencyJump"><i class="live"></i>Cloudflare DNS <b>11.4 ms</b></button></div>
           <div class="demo-panel" data-panel="ips" hidden>
             <div class="demo-controls"><strong id="demoIpHeading">Remote IPs · Sample connections</strong><button id="demoNetworksBack" hidden>← Networks</button><button id="demoClearAsn" hidden>Clear</button></div>
+            <div id="samplePin" class="demo-controls" hidden><strong></strong><button>Ping</button><button>Unpin</button><span role="status"></span></div>
             <table><thead><tr><th>Address</th><th>Application</th><th>RTT</th></tr></thead><tbody>
-              <tr data-sample-asn='32590'><td>203.0.113.8</td><td>steam.exe</td><td>46 ms</td></tr>
-              <tr data-sample-asn='13335'><td>198.51.100.4</td><td>chrome.exe</td><td>46.9 ms</td></tr>
-              <tr data-sample-asn='8075'><td>192.0.2.17</td><td>ms-teams.exe</td><td>121 ms</td></tr>
+              <tr data-sample-asn='32590'><td>203.0.113.8 <button class="pin-address">Pin</button></td><td>steam.exe</td><td>46 ms</td></tr>
+              <tr data-sample-asn='13335'><td>198.51.100.4 <button class="pin-address">Pin</button></td><td>chrome.exe</td><td>46.9 ms</td></tr>
+              <tr data-sample-asn='8075'><td>192.0.2.17 <button class="pin-address">Pin</button></td><td>ms-teams.exe</td><td>121 ms</td></tr>
             </tbody></table>
           </div>
           <div class="demo-panel" data-panel="system" hidden>
-            <strong>System · Sample processes</strong>
+            <div class="demo-controls"><strong>Processes</strong><span>Order by</span><button data-sort="1" aria-pressed="true">CPU ↓</button><button data-sort="2" aria-pressed="false">Memory ↓</button></div>
             <table><thead><tr><th>Apps</th><th>CPU</th><th>Memory</th></tr></thead><tbody>
               <tr><td>steam.exe (6)</td><td>8.4%</td><td>820 MB</td></tr>
               <tr><td>chrome.exe (13)</td><td>3.1%</td><td>1.6 GB</td></tr>
@@ -153,9 +156,9 @@
           <div class="demo-panel" data-panel="monitors" hidden>
             <div class="demo-controls"><strong>Cloudflare DNS</strong><span id="demoHealth">Responding</span><button id="demoPause">Pause</button></div>
             <p>1.1.1.1 · Ping every 2 s</p>
-            <details open><summary>Timeline · 11.4 ms average · 0% loss</summary>
+            <button id="timelineToggle" aria-expanded="true" aria-controls="sampleTimeline">Timeline · 11.4 ms average · 0% loss</button><div id="sampleTimeline">
               <svg viewBox="0 0 500 64" preserveAspectRatio="none" aria-label="Sample latency history" role="img"><path id="demoLatency" fill="none" stroke="var(--rx-ink)" stroke-width="1.7"/></svg>
-            </details>
+            </div>
           </div>
           <div class="demo-panel" data-panel="tools" hidden>
             <div class="demo-controls"><button id="demoSwitch" aria-pressed="false">Globalping</button><button id="demoSpeed" aria-pressed="true">Speed test</button></div>
@@ -167,7 +170,7 @@
             <div>↑ Upload<b>—</b><progress max="7" value="0" aria-label="Sample upload"></progress></div></div></div>
           </div>
           <div class="demo-controls" id="demoToolbar">
-            <input id="demoSearch" type="search" placeholder="Search applications" aria-label="Search sample applications">
+            <strong>Applications</strong><input id="demoSearch" type="search" placeholder="Search applications" aria-label="Search sample applications">
             <small id="demoCount">6 rows</small>
             <button id="demoColumns">Columns</button>
             <dialog id="demoOptions">
@@ -193,7 +196,7 @@
             <h3>Traffic overview</h3><p id="demoRate"></p>
             <h3>Bandwidth rules</h3><p>Download, upload and total · No limits</p>
             <h3>Connections and diagnostics</h3><p id="demoRemote"></p>
-            <small>Sample data · Open PacketTrail to run diagnostics.</small>
+            <small>Sample data · Open Packet Trail to run diagnostics.</small>
           </dialog>
           </div>
           </div>
@@ -232,8 +235,8 @@
       <figure class="shot bleed-r">
         <div class="crop" style="--cx:0;--cy:345;--cw:1600;--ch:530;--mcx:94;--mcy:345;--mcw:665;--mch:370">
           <picture>
-            <source srcset="assets/apps-light.png?v=networks100" media="(prefers-color-scheme: light)">
-            <img src="assets/apps-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="PacketTrail's Applications table, sorted by Total rate, with chrome.exe at the top at 16.5 Mbps.">
+            <source srcset="assets/apps-light.png?v=workspace100b" media="(prefers-color-scheme: light)">
+            <img src="assets/apps-dark.png?v=workspace100b" width="1600" height="900" loading="lazy" alt="Packet Trail's Applications table, sorted by Total rate, with chrome.exe at the top at 16.5 Mbps.">
           </picture>
         </div>
         <figcaption class="sat sat-bl swap">
@@ -250,7 +253,7 @@
         <h2>Who is it talking to?</h2>
         <div class="swap">
           <div data-v="plain">
-            <p>Every address an app connects to, with the company that owns it, the country and the city, and the website name the app looked up. Click any row and the details slide in.</p>
+            <p>Every address an app connects to, with the company that owns it, the country and the city, and the website name the app looked up. Select a row for details or pin an address to test it while capture continues.</p>
             <ul class="ticks"><li>Open Networks to see traffic by provider and the addresses your apps contacted</li><li>City and network ownership lookups run offline</li><li>See which exchanges your provider shares with each network</li></ul>
           </div>
           <div data-v="eng">
@@ -261,7 +264,7 @@
       </div>
       <figure class="shot">
         <div class="crop" style="--cx:0;--cy:345;--cw:1600;--ch:530;--mcx:960;--mcy:348;--mcw:640;--mch:400">
-          <img src="assets/ips-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="The Remote IPs table: each address with its rates, RTT, loss, country, city, ASN and owning organisation.">
+          <img src="assets/ips-dark.png?v=workspace100b" width="1600" height="900" loading="lazy" alt="The Remote IPs table: each address with its rates, RTT, loss, country, city, ASN and owning organisation.">
         </div>
         <figcaption class="sat sat-br swap">
           <span data-v="plain"><b>That one's Cloudflare, in Toronto</b><small>Owner and city come from offline lookups</small></span>
@@ -288,7 +291,7 @@
       </div>
       <figure class="shot bleed-r">
         <div class="crop" style="--cx:12;--cy:345;--cw:1576;--ch:523;--mcx:20;--mcy:490;--mcw:650;--mch:340">
-          <img src="assets/monitors-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="The Monitors view: Cloudflare, Google and Quad9 DNS with last, average, min/max, jitter, loss and an expanded latency timeline.">
+          <img src="assets/monitors-dark.png?v=workspace100b" width="1600" height="900" loading="lazy" alt="The Monitors view: Cloudflare, Google and Quad9 DNS with last, average, min/max, jitter, loss and an expanded latency timeline.">
         </div>
         <figcaption class="sat sat-bl swap">
           <span data-v="plain"><b>Cloudflare DNS: no drops</b><small>Steady around 11 ms for the last 10 minutes</small></span>
@@ -315,7 +318,7 @@
       </div>
       <figure class="shot bleed-l">
         <div class="crop" style="--cx:0;--cy:345;--cw:1570;--ch:535;--mcx:375;--mcy:395;--mcw:465;--mch:220">
-          <img src="assets/system-dark.png?v=networks100" width="1600" height="900" loading="lazy" alt="The System view: CPU, memory, disk and TCP retransmit tiles, a finding that memory is nearly full, and a 15-minute chart.">
+          <img src="assets/system-dark.png?v=workspace100b" width="1600" height="900" loading="lazy" alt="The System view: CPU, memory, disk and TCP retransmit tiles, a finding that memory is nearly full, and a 15-minute chart.">
         </div>
         <figcaption class="sat sat-br swap">
           <span data-v="plain"><b>Memory is nearly full</b><small>That alone can make everything feel slow</small></span>
@@ -330,7 +333,7 @@
       <div>
         <h2>It stays on your PC</h2>
         <div class="swap">
-          <p data-v="plain">No account, no ads, no tracking. PacketTrail keeps its history, settings and test results in your user data folder. It only sends out what's listed here.</p>
+          <p data-v="plain">No account, no ads, no tracking. Packet Trail keeps its history, settings and test results in your user data folder. It only sends out what's listed here.</p>
           <p data-v="eng">No telemetry. History is a local SQLite file in your user data folder, and GeoIP and ASN lookups are offline. Outbound traffic is limited to the list here.</p>
         </div>
         <p class="fine">The source is open, so you can check: <a href="https://github.com/mattbrianb/packettrail">github.com/mattbrianb/packettrail</a></p>
@@ -341,7 +344,7 @@
           <li><b>Anonymous look-ups</b> by network number when you open Networks</li>
           <li><b>The tests you start</b> yourself: traceroute, ping and monitors</li>
           <li><b>A free location database</b>, bundled with the Windows installer or refreshed after an app upgrade or from Settings</li>
-          <li><b>PacketTrail updates</b>: a public GitHub release check when the app starts and every 12 hours; the new app downloads only if you choose it</li>
+          <li><b>Packet Trail updates</b>: a public GitHub release check when the app starts and every 12 hours; the new app downloads only if you choose it</li>
         </ul>
         <ul class="leaves" data-v="eng">
           <li><b>Reverse DNS</b> (PTR) via your configured resolver</li>
@@ -358,10 +361,10 @@
     <div class="wrap">
       <div class="dl-head">
         <div>
-          <h2>Download PacketTrail</h2>
+          <h2>Download Packet Trail</h2>
           <p class="fine"><a href="policies.html#signing">Code signing policy</a> · <a href="policies.html#privacy">Privacy policy</a></p>
           <p data-for="windows">Windows 10 or 11 · 64-bit.</p>
-          <p data-for="macos">Free and open source. One line in Terminal puts PacketTrail in Applications and opens it, subject to your Mac’s security settings.</p>
+          <p data-for="macos">Free and open source. One line in Terminal puts Packet Trail in Applications and opens it, subject to your Mac’s security settings.</p>
           <p data-for="linux">Free, portable and open source. Extract it anywhere and run <span class="cmd-inline"><code id="inline-command-0">./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-0" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. Nothing to install.</p>
         </div>
         <div class="dl-main" data-for="windows">
@@ -408,10 +411,10 @@
           <h3>First run on macOS</h3>
           <ol>
             <li>Open <b>Terminal</b>: press <b>⌘ Space</b>, type “Terminal” and press Return.</li>
-            <li>Paste the command above and press Return. It downloads the build for your Mac, checks it against the published checksum, puts <b>PacketTrail</b> in Applications and opens it.</li>
+            <li>Paste the command above and press Return. It downloads the build for your Mac, checks it against the published checksum, puts <b>Packet Trail</b> in Applications and opens it.</li>
             <li>To update later, run the same command again.</li>
           </ol>
-          <p class="fine"><b>Why Terminal?</b> PacketTrail is free, so it isn't notarised by Apple, which needs a paid developer account. A zip downloaded in a browser is blocked the first time, until you click <b>Open Anyway</b> in <b>System Settings → Privacy &amp; Security</b>. You can <a href="install.sh">read the script</a> before you run it.</p>
+          <p class="fine"><b>Why Terminal?</b> Packet Trail is free, so it isn't notarised by Apple, which needs a paid developer account. A zip downloaded in a browser is blocked the first time, until you click <b>Open Anyway</b> in <b>System Settings → Privacy &amp; Security</b>. You can <a href="install.sh">read the script</a> before you run it.</p>
         </div>
         <div class="panel" data-for="linux">
           <h3>First run on Linux</h3>
@@ -422,7 +425,7 @@ cd packettrail-linux-x64</code><button type="button" class="copy-button" data-co
               <div class="cmd cmd-block" data-arch-for="arm64"><code id="linux-unpack-arm64">tar xzf packettrail-linux-arm64.tar.gz
 cd packettrail-linux-arm64</code><button type="button" class="copy-button" data-copy="linux-unpack-arm64" aria-live="polite">Copy</button></div>
             </li>
-            <li>Run <span class="cmd-inline"><code id="inline-command-1">./packettrail --install</code><button type="button" class="copy-button" data-copy="inline-command-1" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add PacketTrail to your apps menu, or start it with <span class="cmd-inline"><code id="inline-command-2">./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-2" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. The app window needs WebKitGTK 4.1, which most desktops have; without it PacketTrail opens in your browser.</li>
+            <li>Run <span class="cmd-inline"><code id="inline-command-1">./packettrail --install</code><button type="button" class="copy-button" data-copy="inline-command-1" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add Packet Trail to your apps menu, or start it with <span class="cmd-inline"><code id="inline-command-2">./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-2" aria-label="Copy ./packettrail" aria-live="polite">Copy</button></span>. The app window needs WebKitGTK 4.1, which most desktops have; without it Packet Trail opens in your browser.</li>
             <li><span class="swap">
               <span data-v="plain">Start it with <span class="cmd-inline"><code id="inline-command-3">sudo ./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-3" aria-label="Copy sudo ./packettrail" aria-live="polite">Copy</button></span> to see every app on the computer. Without <code>sudo</code> you see your own apps.</span>
               <span data-v="eng"><span class="cmd-inline"><code id="inline-command-4">sudo ./packettrail</code><button type="button" class="copy-button" data-copy="inline-command-4" aria-label="Copy sudo ./packettrail" aria-live="polite">Copy</button></span> gives full capture: all processes, UDP and DNS names. Without root it's TCP only, for your own processes.</span>
@@ -432,12 +435,12 @@ cd packettrail-linux-arm64</code><button type="button" class="copy-button" data-
         <div class="panel" data-for="windows">
           <h3>First run on Windows</h3>
           <ol>
-            <li>Run the installer, then open PacketTrail from the Start menu.</li>
+            <li>Run the installer, then open Packet Trail from the Start menu.</li>
             <li><span class="swap">
               <span data-v="plain">Choose <b>Yes</b> at the administrator prompt to see how much data each app uses. With <b>No</b> you still see who talks to whom.</span>
               <span data-v="eng"><b>Yes</b> gives full capture via ETW: per-app bytes, UDP and DNS names. <b>No</b> gives connections only, from the TCP table.</span>
             </span></li>
-            <li>If Windows says “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>. PacketTrail isn't code-signed yet, so Windows doesn't recognise the publisher.</li>
+            <li>If Windows says “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>. Packet Trail isn't code-signed yet, so Windows doesn't recognise the publisher.</li>
           </ol>
         </div>
         <div class="panel">
@@ -460,8 +463,8 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
             <li><a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-x64.tar.gz"><span>Linux · x64</span><code>packettrail-linux-x64.tar.gz</code></a></li>
             <li><a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-arm64.tar.gz"><span>Linux · ARM64</span><code>packettrail-linux-arm64.tar.gz</code></a></li>
           </ul>
-          <p class="fine" data-not-for="windows"><b>Windows:</b> run the installer and launch PacketTrail from the Start menu. Choose <b>Yes</b> at the administrator prompt for full capture.</p>
-          <p class="fine" data-not-for="macos"><b>macOS:</b> paste this into Terminal instead of downloading a zip. It puts PacketTrail in Applications, and it opens without the security prompt a browser download gets.</p>
+          <p class="fine" data-not-for="windows"><b>Windows:</b> run the installer and launch Packet Trail from the Start menu. Choose <b>Yes</b> at the administrator prompt for full capture.</p>
+          <p class="fine" data-not-for="macos"><b>macOS:</b> paste this into Terminal instead of downloading a zip. It puts Packet Trail in Applications, and it opens without the security prompt a browser download gets.</p>
           <div class="cmd cmd-block" data-not-for="macos"><code id="macos-install-other">curl -fsSL https://mattbrianb.github.io/packettrail/install.sh | bash</code><button type="button" class="copy-button" data-copy="macos-install-other" aria-live="polite">Copy</button></div>
           <p class="fine" data-not-for="linux"><b>Linux:</b> run <span class="cmd-inline"><code id="inline-command-5">./packettrail --install</code><button type="button" class="copy-button" data-copy="inline-command-5" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add it to your apps menu. The app window needs WebKitGTK 4.1; run with <code>sudo</code> for full detail.</p>
         </div>
@@ -475,6 +478,10 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
   <details id="v1.0.0" open>
     <summary>v1.0.0 <span>Official release</span></summary>
     <ul>
+      <li>Compare download and upload side by side. Check session totals, peak rates and monitor latency without leaving the current tab.</li>
+      <li>Pin a remote IP to keep it in view. Copy the address, run Ping or MTR, or add a monitor while capture continues.</li>
+      <li>Compare latency across targets with monitor graphs and Globalping response bars. See diagnostic summaries above the results.</li>
+      <li>Check adapter activity, drive capacity and process usage in System. Jump from Overview to processes sorted by memory.</li>
       <li><strong>Networks</strong> brings traffic, performance and peering into one table. Switch presets to compare providers by volume, latency, loss or shared exchanges.</li>
       <li>Open a network, select <strong>Remote IPs</strong> and choose <strong>Open filtered list</strong>. Return to the same network with the Networks button. The exchange map shows shared presence, while the route map traces actual paths.</li>
       <li>Find Packet Trail in Windows Start after installation. Warning values in light mode use coloured text without a yellow background. Blue &amp; ice is the default traffic palette.</li>
@@ -484,7 +491,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
       <li>View results alongside the Globalping controls. Choose probes by city, country or a combination such as <code>AS8075+ZA</code>, subject to availability.</li>
       <li>Measure download and upload separately with Cloudflare or a custom iperf3 server. Cloudflare runs seven transfers each way (62 MB total) and reports the 90th percentile for each direction.</li>
       <li>On macOS, see each app and its helpers together. Apps whose names differ only by capitalisation keep separate traffic histories.</li>
-      <li>Set download, upload and combined limits on Windows and in the macOS prototype. Windows requires administrator privileges and loads the bundled WinDivert driver when you apply a limit. Limits end when PacketTrail closes.</li>
+      <li>Set download, upload and combined limits on Windows and in the macOS prototype. Windows requires administrator privileges and loads the bundled WinDivert driver when you apply a limit. Limits end when Packet Trail closes.</li>
       <li>End individual processes or groups on Windows, macOS and Linux when permitted. The process table hides unsupported metrics.</li>
       <li>Watch live iperf3 progress. Windows has a built-in client. Install it separately on macOS and Linux.</li>
     </ul>
@@ -493,7 +500,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
   <section class="support" id="support" data-donate-section hidden>
     <div class="wrap support-in">
       <div>
-        <h2>Support PacketTrail</h2>
+        <h2>Support Packet Trail</h2>
         <p>Help fund development and testing.</p>
       </div>
       <div class="donate">
@@ -513,7 +520,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
 
 <footer class="foot">
   <div class="wrap foot-in">
-    <a class="brand small" href="#top"><svg class="mark" viewBox="0 0 160 160" width="22" height="22" aria-hidden="true"><rect x="1" y="1" width="158" height="158" rx="36" class="mark-tile"/><path d="M43 120V86q0-10 10-10h48q19 0 19-19t-19-19H76" fill="none" stroke="#f2f2f4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="120" r="9" fill="#f2f2f4"/><rect x="61" y="23" width="30" height="30" rx="8" fill="#43afff"/><circle cx="73" cy="76" r="8" fill="#ff9a52"/></svg><span>PacketTrail</span></a>
+    <a class="brand small" href="#top"><svg class="mark" viewBox="0 0 160 160" width="22" height="22" aria-hidden="true"><rect x="1" y="1" width="158" height="158" rx="36" class="mark-tile"/><path d="M43 120V86q0-10 10-10h48q19 0 19-19t-19-19H76" fill="none" stroke="#f2f2f4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="120" r="9" fill="#f2f2f4"/><rect x="61" y="23" width="30" height="30" rx="8" fill="#43afff"/><circle cx="73" cy="76" r="8" fill="#ff9a52"/></svg><span>Packet Trail</span></a>
     <span>© 2026 Matthew Burnett · <a href="https://github.com/mattbrianb/packettrail/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/mattbrianb/packettrail">Source on GitHub</a></span>
     <span><a href="https://db-ip.com">IP Geolocation by DB-IP</a> · Flags: <a href="https://github.com/jdecked/twemoji">Twemoji</a> (CC BY 4.0) · Background: <a href="https://reactbits.dev/backgrounds/ghost-fibers">Ghost Fibers</a> by David Haz</span>
   </div>

@@ -287,6 +287,7 @@ class Table {
   }
   setPause(reason) {
     if (!this.pauseButton) return;
+    if (this.id === 'ips' && !reason) clearPinnedAddress();
     this.pauseReason = reason;
     const b = this.pauseButton;
     b.textContent = reason ? 'Resume' : 'Pause';
@@ -779,6 +780,39 @@ function countryHtml(r) {
 const countryText = r => r.scope ? r.scope : `${r.cc || ''} ${r.country || ''}`;
 const countrySort = r => r.scope ? '~' + r.scope : (r.country || '');
 const asnText = r => r.asn ? 'AS' + r.asn : '';
+function clearPinnedAddress() {
+  $('#ipActions')?.remove();
+  $('#t-ips .pinned-ip')?.classList.remove('pinned-ip');
+}
+function pinAddress(button) {
+  clearPinnedAddress();
+  const ip = button.dataset.pinIp;
+  if (!tables.ips.pauseReason) tables.ips.setPause('pin');
+  button.closest('tr').classList.add('pinned-ip');
+  const bar = document.createElement('div');
+  bar.id = 'ipActions';
+  bar.className = 'caption-row';
+  bar.innerHTML = `<strong>Pinned · ${esc(ip)}</strong><button class="btn sm" data-copy="${esc(ip)}">Copy IP</button>
+    <button class="btn sm" data-test="ping">Ping</button><button class="btn sm" data-test="mtr">MTR</button>
+    <button class="btn sm" data-monitor>Monitor</button><button class="btn sm" data-unpin>Unpin</button>`;
+  $('#tab-ips .toolbar').after(bar);
+  bar.onclick = e => {
+    const action = e.target.closest('button');
+    if (!action) return;
+    if (action.dataset.test) testTarget(ip, action.dataset.test);
+    if (action.hasAttribute('data-monitor')) addMonitor({target:ip,name:ip,method:'icmp',interval:2});
+    if (action.hasAttribute('data-unpin')) {
+      clearPinnedAddress();
+      if (tables.ips.pauseReason === 'pin') tables.ips.setPause('');
+      button.focus({preventScroll:true});
+    }
+  };
+}
+$('#t-ips').addEventListener('click', e => {
+  const button = e.target.closest('[data-pin-ip]');
+  if (button) pinAddress(button);
+});
+
 function ipCell(r) {
   return `<span class="ipv">${esc(r.ip)}</span>${copyBtn(r.ip, 'Copy IP address')}`;
 }
@@ -1356,6 +1390,7 @@ class Diag {
   render(force) {
     const d = this.data;
     if (!d) return;
+    updateToolReading(this);
     if (!force && selectionIn(this.body)) { this.pending = true; return; } // don't wipe a selection
     this.pending = false;
     const route = d.kind === 'mtr' || d.kind === 'trace';
@@ -1765,7 +1800,7 @@ tables.flows = new Table('flows', [
 
 tables.ips = new Table('ips', [
   chevCol(),
-  { key: 'ip', label: 'Remote IP', cls: 'ipcell', html: ipCell, sortVal: r => ipKey(r.ip) },
+  { key: 'ip', label: 'Remote IP', cls: 'ipcell', html: r => ipCell(r) + `<button class="pin-ip" title="Pin address" aria-label="Pin ${esc(r.ip)}" data-pin-ip="${esc(r.ip)}">Pin</button>`, sortVal: r => ipKey(r.ip) },
   { key: 'host', label: 'Hostname (DNS)', cls: 'trunc', tip: r => r.host },
   ...rateCols(), ...byteCols(), ...qualityCols(), ...geoCols(),
   { key: 'apps', label: 'Applications', cls: 'trunc', tip: r => r.apps },
@@ -2452,20 +2487,20 @@ let deferredUpdateVersion = "";
 function renderUpdate(u, s) {
   const banner = $('#updateBanner');
   banner.hidden = !u.available || deferredUpdateVersion === u.version;
-  if (u.available) $('#updateBannerText').textContent = `PacketTrail ${u.version} is available · you have ${s.version}`;
+  if (u.available) $('#updateBannerText').textContent = `Packet Trail ${u.version} is available · you have ${s.version}`;
   const title = $('#updateTitle'), summary = $('#updateSummary');
   $('#updateCheck').disabled = !!u.checking;
   if (u.checking) {
     title.textContent = 'Checking for updates…';
-    summary.textContent = 'Looking at the latest public PacketTrail release.';
+    summary.textContent = 'Looking at the latest public Packet Trail release.';
   } else if (u.available) {
-    title.textContent = `PacketTrail ${u.version} available`;
+    title.textContent = `Packet Trail ${u.version} available`;
     summary.textContent = u.assetReady ? `You have ${s.version}. Review the changes, then download the verified ${s.os === 'windows' ? 'installer' : 'archive'}.` : 'This release is still being packaged for your computer. Check again shortly.';
   } else if (u.error) {
     title.textContent = 'Could not check for updates';
     summary.textContent = u.error;
   } else {
-    title.textContent = `PacketTrail ${s.version} is up to date`;
+    title.textContent = `Packet Trail ${s.version} is up to date`;
     summary.textContent = 'Checks GitHub at launch and every 12 hours. You can check again now.';
   }
   $('#updateDetails').hidden = !u.available;
@@ -2654,6 +2689,7 @@ function monCard(m) {
         <span class="mon-dot"></span>
         <span class="mon-text"><span class="mon-name"></span><span class="mon-target"></span><span class="mon-health"></span></span>
       </span>
+      <svg class="mon-spark" aria-hidden="true" viewBox="0 0 160 36" preserveAspectRatio="none"></svg>
       <span class="mon-stats"></span>
     </button>
 
@@ -2688,6 +2724,23 @@ function monCard(m) {
 const PAUSE_IC = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const PLAY_IC = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3.5v9l7-4.5Z" fill="currentColor"/></svg>';
 
+function monitorTrace(values) {
+  if (!values?.length) return '';
+  const peak = Math.max(1, ...values);
+  let path = '', drops = '', move = true;
+  values.forEach((v,i) => {
+    const x = 2 + 156*i/Math.max(1,values.length-1);
+    if (v < 0) {
+      move = true;
+      drops += `<circle cx="${x}" cy="32" r="2" fill="var(--bad)"/>`;
+    } else {
+      path += (move ? 'M' : 'L') + x + ' ' + (33 - 30*v/peak);
+      move = false;
+    }
+  });
+  return `<path d="${path}" stroke="var(--rx)" stroke-width="1.5" fill="none"/>` + drops;
+}
+
 function monitorStatus(m) {
   if (!m.enabled) return 'Paused · Last reading';
   if (m.health === 'ok') return 'Responding';
@@ -2704,6 +2757,9 @@ function fillMonCard(el, m) {
   const health = m.enabled ? m.health : 'idle';
   el.classList.toggle('paused',!m.enabled);
   const healthLabel = monitorStatus(m);
+  const spark = $('.mon-spark', el);
+  const trace = monitorTrace(isLive() ? m.spark : el._series?.points?.slice(-60).map(p => p.recv ? p.avg : -1));
+  if (spark._trace !== trace) { spark.innerHTML = trace; spark._trace = trace; }
   const status = $('.mon-health', el);
   if (status.textContent !== healthLabel) status.textContent = healthLabel;
   $('.mon-dot', el).className = 'mon-dot ' + health;
@@ -2776,7 +2832,7 @@ function renderHealth() {
   const groups = ['need attention','pending','healthy','paused'];
   const counts = groups.map(g => monState.list.filter(m => healthGroup(m) === g).length);
   $('#healthBar').hidden = !monState.list.length;
-  $('#healthText').textContent = groups.map((g,i) => counts[i] ? counts[i]+' '+g : '').filter(Boolean).join(' · ');
+  $('#healthText').textContent = groups.map((g,i) => counts[i] ? counts[i]+' '+g : '').filter(Boolean).join(' · ') + (isLive() && monState.list.length ? ' · Last 5 minutes' : '');
   const ordered = monState.list.slice();
   if ($('#healthSort').value === 'health') {
     ordered.sort((a,b) => groups.indexOf(healthGroup(a)) - groups.indexOf(healthGroup(b)));
@@ -3067,14 +3123,33 @@ async function openToolIP(ip, port, autostart) {
   panel._built = true;
   const out = (d.apps || []).find(a => a.dir === 'out');
   panel._diag = new Diag($('.xdiag', panel), d.ip, port || (out ? out.port : 443), {kind:kitView, count:kitView === 'trace' ? 0 : Number($('#toolSamples').value)});
+  panel._diag.query = $('#toolTarget').value.trim();
   fillToolPanel(d);
   panel.querySelectorAll('.seg').forEach(seg => { placeThumb(seg); setTimeout(() => { placeThumb(seg); seg.classList.add('ready'); }, 60); });
   if (autostart) panel._diag.start();
 }
 
+function updateToolReading(diag) {
+  const reading = $('#toolReading');
+  if (!reading || $('#toolPanel')._diag !== diag || !diag?.data) return;
+  const d = diag.data, last = d.hops ? d.hops.at(-1) : d;
+  const count = d.hops ? d.hops.length + ' hops' : d.recv + (d.recv === 1 ? ' reply' : ' replies');
+  const parts = [count];
+  if (last?.recv) parts.push('Avg RTT ' + fmtMs(last.avg) + ' ms');
+  if (last?.sent) parts.push('Loss ' + last.loss.toFixed(1) + '%');
+  reading.textContent = parts.join('   ·   ');
+  if (kitLabels[kitView] && diag.query === $('#toolTarget').value.trim()) {
+    $('#toolGo').textContent = diag.running ? kitLabels[kitView][0] : 'Run again';
+  }
+}
+
 function fillToolPanel(d) {
   const panel = $('#toolPanel');
   const out = renderIP(d);
+  const address = toolState.port ? (d.ip.includes(':') ? '['+d.ip+']' : d.ip) + ':' + toolState.port : d.ip;
+  out.sections.head = `<strong>${esc(address)}${copyBtn(d.ip,'Copy IP address')}</strong>
+    <span class="muted">${d.asn ? 'AS'+esc(d.asn)+' · '+esc(d.asOrg) : ''}</span>
+    <span id="toolReading"></span><button class="btn sm" data-copy-details>${ICON_COPY}<span>Copy details</span></button>`;
   const seen = d.total > 0 || d.rateIn > 0 || d.rateOut > 0 || (d.apps || []).length > 0;
   if (!seen) {
     out.sections.stats = '';
@@ -3086,6 +3161,7 @@ function fillToolPanel(d) {
   }
   $('[data-sec="stats"]', panel).hidden = !seen;
   panel._text = out.text;
+  updateToolReading(panel._diag);
 }
 
 async function refreshTool() {
@@ -3104,6 +3180,9 @@ function testTarget(q, kind, port) {
 
 function initToolsUI() {
   renderToolRecent();
+  $('#toolForm').addEventListener('input', () => {
+    if (kitLabels[kitView]) $('#toolGo').textContent = kitLabels[kitView][0];
+  });
   $('#toolForm').addEventListener('submit', e => { e.preventDefault(); runTool($('#toolTarget').value, {kind:kitView}); });
   $('#toolRecent').addEventListener('click', e => {
     const b = e.target.closest('[data-tool-q]');
@@ -3371,7 +3450,7 @@ function helpSpy() {
 // around one element and explains it.
 
 const TOUR = [
-  { title: 'Welcome to PacketTrail', text: 'A quick look at the main screens. It takes under a minute, and you can replay it from Help at any time.' },
+  { title: 'Welcome to Packet Trail', text: 'A quick look at the main screens. It takes under a minute, and you can replay it from Help at any time.' },
   { el: '#status', title: 'Capture status', text: 'Green means full capture with byte counts. If it says “Connections only”, click Restart as administrator to see how much data each app moves.' },
   { el: '.hero', title: 'Traffic for the whole PC', text: 'Download and upload speed right now, with a live chart: hover it for exact values. Use Live, or 1H to All at the top right, to look back through history. Every table follows that choice.' },
   { tab: 'apps', el: ['#tabSeg', '#tab-apps .panel'], title: 'Applications', text: 'Every app with traffic. Click one to open its details on the right, with every address it talked to. Click a column header to sort.' },
@@ -3938,6 +4017,7 @@ async function loadSystem() {
   tables.disks.setRows(d.disks || []);
   hideEmptyProcColumns(d.procs || []);
   tables.procs.setRows(d.procs || []);
+  updateSystemSummaries(d);
   setTabAlert((d.hints || []).some(h => h.level === 'bad') ? 'bad' : (d.hints || []).some(h => h.level === 'warn') ? 'warn' : '');
 }
 
@@ -4257,6 +4337,42 @@ function showRemoteIPs({ip, asn}) {
 
 initSeg($('#periodSeg'), setPeriod);
 const systemViews = $('#systemViews');
+function orderProcesses(key) {
+  const table = tables.procs;
+  table.sort = {key,dir:-1};
+  saved.set('sort.procs',table.sort);
+  table.render(true);
+  $('#wrap-procs').scrollTop = 0;
+}
+$('#byMemory').onclick = () => { showSystemView('procs'); orderProcesses('mem'); };
+$('#usageOrder').onclick = e => {
+  const key = e.target.closest('button')?.dataset.order;
+  if (key) orderProcesses(key);
+};
+function updateSystemSummaries(d) {
+  const nic = (d.ifaces || []).filter(f => f.up).sort((a,b) => b.rx+b.tx-a.rx-a.tx)[0];
+  const summary = $('#adapterSummary');
+  summary.hidden = !nic;
+  if (nic) {
+    const util = Math.max(nic.rxUtil,nic.txUtil);
+    patchHtml(summary,`<strong>${esc(nic.name)}</strong><span class="good">Connected</span>
+      <span>Link <b>${fmtLink(nic.speed)}</b></span><span>Utilisation <b>${util < 0 ? '–' : fmtPct(util,1)}</b></span>
+      <span class="push">Errors <b>${nic.errs}</b></span><span>Discards <b>${nic.discards}</b></span>`);
+  }
+  patchHtml($('#driveSummary'),(d.disks || []).map(r => `<div>
+    <strong>${esc(r.mount)} ${esc(r.label)}</strong><span>${fmtPct(r.pct)} used</span>
+    ${meter(r.pct,lvlOf(r.pct,90,95))}<small>${fmtBytes(r.free)} free of ${fmtBytes(r.total)}</small></div>`).join(''));
+  const io = d.diskIO;
+  patchHtml($('#machineUsage'),`<strong>System usage</strong><span>CPU <b>${fmtPct(d.cpu.busy)}</b></span>
+    <span>Memory <b class="${lvlOf(d.mem.pct,85,92)}">${fmtPct(d.mem.pct)}</b></span>
+    <span>Disk <b>${io.has ? fmtDiskRate(io.read+io.write) : '–'}</b></span>`);
+  for (const b of $$('#usageOrder button')) {
+    const key = b.dataset.order;
+    b.hidden = !tables.procs.visible().some(c => c.key === key);
+    b.setAttribute('aria-pressed',String(tables.procs.sort.key === key && tables.procs.sort.dir === -1));
+  }
+}
+
 function showSystemView(view) {
   setSeg(systemViews, view);
   for (const panel of $$('[data-system-panel]')) panel.hidden = panel.dataset.systemPanel !== view;
@@ -4389,7 +4505,7 @@ function deferUpdate() {
 $('#updateLater').addEventListener('click', deferUpdate);
 $('#updateBannerLater').addEventListener('click', deferUpdate);
 $('#updateCheck').addEventListener('click', async () => {
-  try { await post('/api/update/check'); toast('Checking for a new PacketTrail release…'); }
+  try { await post('/api/update/check'); toast('Checking for a new Packet Trail release…'); }
   catch (e) { toast('Update check failed: ' + e.message); }
   invalidate('status');
 });
@@ -4674,7 +4790,7 @@ const toolGuides = {
   ping: ['Enter an IP address or hostname and select Ping.', 'Use commas to ping up to three destinations. The test sends the selected number of pings to each destination.'],
   mtr: ['Enter a destination and select Run MTR.', 'Wait for several rounds. Compare loss and latency across hops; check whether they also affect the final destination.'],
   trace: ['Enter an IP address or hostname and select Trace route.', 'Read the hops in order. The Map view shows estimated locations when available.'],
-  tcp: ['Enter a hostname or IP and choose a port (1–65535). A pasted host:port address fills the Port field.', 'Select Run TCP ping. If the port accepts a connection, PacketTrail measures round-trip time. If it cannot connect, the test stops and shows why.'],
+  tcp: ['Enter a hostname or IP and choose a port (1–65535). A pasted host:port address fills the Port field.', 'Select Run TCP ping. If the port accepts a connection, Packet Trail measures round-trip time. If it cannot connect, the test stops and shows why.'],
   globalping: ['Choose a test type, then enter its target.', 'Add locations using the presets or search the online directory. Remove them from the selected list.', 'Choose up to 10 remote probes across your selected locations. Ping, DNS and HTTPS also run from this PC.'],
   speed: ['Choose a server, then select Run speed test.', 'Watch the download and upload phases, or cancel at any time.'],
   limits: ['Right-click an app in Applications and choose Set bandwidth limits.', 'Set download, upload or a shared total. Return here to reset individual limits or all of them.']
@@ -4902,6 +5018,7 @@ $('#compareForm').onsubmit = async e => {
   comparisonRunning = true;
   renderProbeChoices();
   out.closest('.comparison-output').scrollTop = 0;
+  $('.comparison-output h3').textContent = $('#globalMethods [aria-pressed="true"]').textContent.trim() + ' comparison';
   out.textContent = 'Waiting for Globalping probes…';
   try {
     const response = await post('/api/compare-pings', JSON.stringify({
@@ -4956,10 +5073,13 @@ function renderPingComparison(out,response) {
   table.className = 'mini';
   table.innerHTML = '<thead><tr><th>Source</th><th>Avg RTT</th><th>Loss</th></tr></thead>';
   const body = table.createTBody();
+  const bars = [];
   function row(name, avg, loss) {
     const tr = body.insertRow();
     tr.insertCell().textContent = name;
-    tr.insertCell().textContent = Number.isFinite(avg) ? fmtMs(avg) + ' ms' : '—';
+    const cell = tr.insertCell();
+    cell.textContent = Number.isFinite(avg) ? fmtMs(avg) + ' ms' : '—';
+    if (Number.isFinite(avg)) bars.push({cell,avg});
     tr.insertCell().textContent = Number.isFinite(loss) ? loss.toFixed(0) + '%' : '—';
   }
   const replies = response.local.filter(ms => ms >= 0);
@@ -4968,6 +5088,13 @@ function renderPingComparison(out,response) {
   for (const {probe, result} of response.remote || []) {
     const source = [probe?.city, probe?.country, probe?.network].filter(Boolean).join(' · ');
     row(source || 'Remote probe', result?.stats?.rcv ? result.stats.avg : null, result?.stats?.loss);
+  }
+  const peak = Math.max(1,...bars.map(b => b.avg));
+  for (const {cell,avg} of bars) {
+    const bar = document.createElement('span');
+    bar.className = 'comparison-bar';
+    bar.style.setProperty('--length',100 * avg / peak + '%');
+    cell.prepend(bar);
   }
   out.append(table);
 }
@@ -5005,7 +5132,7 @@ function setupLimitUI() {
   $('#limitDownField').hidden = $('#limitTotalField').hidden = false;
   limitRate.required = false;
   limitRate.placeholder = 'No limit';
-  $('#limitHelp').textContent = 'Total caps download and upload together. Blank fields are unlimited. Limits end when PacketTrail closes. ' +
+  $('#limitHelp').textContent = 'Total caps download and upload together. Blank fields are unlimited. Limits end when Packet Trail closes. ' +
     (state.status.os === 'windows' ? 'Applying a limit loads the WinDivert driver as administrator. New connections may briefly exceed the cap. Shared ports and localhost are excluded.' :
     'macOS asks for an administrator password for the first limit. The first connection to a new server can run faster for a moment.');
   $('#appMenuLimit').textContent = 'Set bandwidth limits';
@@ -5014,7 +5141,7 @@ function setupLimitUI() {
   $('[data-kit="limits"]').title = $('#limitsKitNote').textContent;
   $('#resetLimitsTitle').textContent = 'Reset all bandwidth limits?';
   $('#limitRemove').textContent = 'Remove limits';
-  $('#limitsIntro').innerHTML = 'Right-click an application and choose <strong>Set bandwidth limits</strong>. Limits end when PacketTrail closes.';
+  $('#limitsIntro').innerHTML = 'Right-click an application and choose <strong>Set bandwidth limits</strong>. Limits end when Packet Trail closes.';
 }
 function showLimit(result) {
   if (appLimits()) {
@@ -5098,9 +5225,13 @@ async function loadLimitChoices() {
   status.textContent = 'Reading active policies…';
   try {
     const limits = await refreshUploadRules();
-    status.textContent = limits.length ? limits.length+(appLimits() ? ' active ' : ' active upload ')+(limits.length === 1 ? 'limit' : 'limits') : 'No active PacketTrail limits.';
+    status.textContent = limits.length ? limits.length+(appLimits() ? ' active ' : ' active upload ')+(limits.length === 1 ? 'limit' : 'limits') : 'No active Packet Trail limits.';
     activeLimitCount = limits.length;
     limitsReset.disabled = !activeLimitCount;
+    activeLimits.classList.toggle('directional',appLimits());
+    if (limits.length && appLimits()) {
+      activeLimits.innerHTML = '<li class="limit-head"><strong>Application</strong><span>Download</span><span>Upload</span><span>Total</span></li>';
+    }
     for (const limit of limits) {
       const item = document.createElement('li');
       const label = document.createElement('strong');
@@ -5112,7 +5243,19 @@ async function loadLimitChoices() {
       button.className = 'btn';
       button.textContent = 'Reset';
       button.onclick = () => resetTrafficLimits({id:limit.id});
-      item.append(label,rate,button);
+      if (appLimits()) {
+        item.append(label);
+        for (const value of [limit.downKbps,limit.kbps,limit.totalKbps]) {
+          const field = document.createElement('span');
+          field.textContent = value ? uploadLimitRate(value) : '—';
+          item.append(field);
+        }
+        const edit = document.createElement('button');
+        edit.className = 'btn';
+        edit.textContent = 'Edit';
+        edit.onclick = () => openTrafficLimit(limit.id,label.textContent);
+        item.append(edit,button);
+      } else item.append(label,rate,button);
       activeLimits.append(item);
     }
   } catch (err) { status.textContent = err.message; }
@@ -5132,7 +5275,7 @@ $('#limitsApplications').onclick = () => setTab('apps');
 const resetLimitsDialog = $('#resetLimitsDialog');
 limitsReset.onclick = () => {
   if (!activeLimitCount) return;
-  $('#resetLimitsCount').textContent = 'This will remove '+activeLimitCount+(appLimits() ? ' PacketTrail ' : ' PacketTrail upload ')+(activeLimitCount === 1 ? 'limit.' : 'limits.');
+  $('#resetLimitsCount').textContent = 'This will remove '+activeLimitCount+(appLimits() ? ' Packet Trail ' : ' Packet Trail upload ')+(activeLimitCount === 1 ? 'limit.' : 'limits.');
   resetLimitsDialog.returnValue = 'cancel';
   resetLimitsDialog.showModal();
 };
@@ -5192,7 +5335,7 @@ function showProcessMenu(e) {
   // leave the table paused behind the menu.
   if (e.type === 'contextmenu') window.getSelection()?.removeAllRanges();
   if (state.status?.capture?.backend === 'demo') {
-    toast('Open PacketTrail in live mode to end processes.');
+    toast('Open Packet Trail in live mode to end processes.');
     return;
   }
   const members = proc.members || [proc];

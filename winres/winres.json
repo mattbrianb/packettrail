@@ -13,7 +13,7 @@
           "name": "MatthewBurnett.PacketTrail",
           "version": "1.0.0.0"
         },
-        "description": "PacketTrail by Matthew Burnett",
+        "description": "Packet Trail by Matthew Burnett",
         "minimum-os": "win10",
         "execution-level": "as invoker",
         "ui-access": false,
@@ -41,12 +41,12 @@
         "info": {
           "0409": {
             "CompanyName": "Matthew Burnett",
-            "FileDescription": "PacketTrail",
+            "FileDescription": "Packet Trail",
             "FileVersion": "1.0.0",
             "InternalName": "packettrail",
             "LegalCopyright": "© 2026 Matthew Burnett",
             "OriginalFilename": "packettrail.exe",
-            "ProductName": "PacketTrail",
+            "ProductName": "Packet Trail",
             "ProductVersion": "1.0.0",
             "Comments": "Per-application network traffic monitor"
           }

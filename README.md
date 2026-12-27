@@ -1,17 +1,25 @@
-# PacketTrail
+# Packet Trail
 
 By Matthew Burnett · v1.0.0 · MIT licence
 
-PacketTrail shows which apps are using your connection, where their traffic
+Packet Trail shows which apps are using your connection, where their traffic
 goes and how much data moves in each direction. Select an app to inspect its
 connections, trace a route or track latency over time. In Networks, select a provider to see the remote IPs your computer contacted. On Windows and macOS, set per-app download, upload or combined limits from the Applications tab.
 
-**[Download PacketTrail](https://mattbrianb.github.io/packettrail/#download)** ·
+**[Download Packet Trail](https://mattbrianb.github.io/packettrail/#download)** ·
 [Try the interactive demo](https://mattbrianb.github.io/packettrail/#demo) ·
 [Official release and checksums](https://github.com/mattbrianb/packettrail/releases/tag/v1.0.0) ·
 [Code signing policy](https://mattbrianb.github.io/packettrail/policies.html#signing) ·
 [Privacy policy](https://mattbrianb.github.io/packettrail/policies.html#privacy) ·
 [Donate](https://paypal.me/matthewbrianburnett)
+
+Read download and upload rates side by side, with session totals and peak rates below each reading. The latency strip shows your running monitors on every tab.
+
+### Find a game's server
+
+1. Open **Applications**, choose the game and sort its connections by traffic.
+2. In **Remote IPs**, find the destination and choose **Pin** beside its address. The table pauses while capture continues.
+3. Copy the IP, run Ping or MTR, or add a monitor from the pinned row. **Unpin** resumes automatic updates unless you paused the table yourself.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/apps-light.png">
@@ -19,7 +27,7 @@ connections, trace a route or track latency over time. In Networks, select a pro
 </picture>
 
 <details>
-<summary>Explore Remote IPs, Networks, Monitors and System with sample data</summary>
+<summary>Explore Remote IPs, Networks, Monitors, Tools and System with sample data</summary>
 
 **Remote IPs** groups connections by destination so you can see which apps share a server.
 
@@ -29,13 +37,17 @@ connections, trace a route or track latency over time. In Networks, select a pro
 
 ![Networks overview with traffic, RTT, packet loss and shared exchanges](docs/assets/asns-dark.png)
 
-**Monitors** records latency and packet loss while you use other tabs.
+**Monitors** shows a small latency graph for each target. Select a row to inspect spikes and missed replies on its timeline.
 
 ![Monitors with an expanded latency timeline](docs/assets/monitors-dark.png)
 
+**Tools** shows a summary above the diagnostic output. Globalping compares average response times with bars beside the measured values.
+
+![Globalping comparison and probe output](docs/assets/globalping-dark.png)
+
 Use the collapsible sidebar for workspaces and Quick tools, or press **Ctrl+K** to search. The **Support** link opens GitHub Sponsors and PayPal options.
 
-**System** opens on Overview. Use Network adapters, Disks or Processes to inspect one table at a time. Ctrl+K jumps directly to each view.
+**System** opens on Overview. Jump to processes sorted by memory, check the busiest connected adapter or compare free space across drives. Use Network adapters, Disks or Processes to inspect one table at a time. Ctrl+K jumps directly to each view.
 
 ![System dashboard showing resource use and network activity](docs/assets/system-dark.png)
 
@@ -54,12 +66,12 @@ system and permissions. See [Linux and macOS](#linux-and-macos) for differences.
 
 ## What stays on your computer
 
-PacketTrail stores traffic history locally. Country, city and network lookups
+Packet Trail stores traffic history locally. Country, city and network lookups
 use local databases. If the files are missing, use **Settings → Download latest**.
-PacketTrail also checks for database refreshes after upgrades.
+Packet Trail also checks for database refreshes after upgrades.
 
 Reverse DNS uses your resolver. Opening Networks sends AS numbers to PeeringDB.
-ISP detection can probe 1.1.1.1. PacketTrail checks GitHub for releases at
+ISP detection can probe 1.1.1.1. Packet Trail checks GitHub for releases at
 launch and every 12 hours. Diagnostics and monitors contact their targets.
 Globalping uses an online probe directory and sends your test parameters to
 the service when you run a comparison. Speed tests transfer data to and from
@@ -78,7 +90,7 @@ Cloudflare or your chosen iperf3 server.
    Verify its SHA-256 against the published `SHA256SUMS.txt` and run the installer if the hashes match.
    A command-line download may help when a browser download fails; it does not
    bypass security software or computer policy.
-2. Open PacketTrail from the Start menu. If Windows warns or blocks it, read
+2. Open Packet Trail from the Start menu. If Windows warns or blocks it, read
    [Security warnings and trust](#security-warnings-and-trust) before proceeding.
 3. Windows shows a UAC prompt.
    - **Yes** gives full capture: bytes per app, per remote IP, TCP and UDP,
@@ -101,11 +113,11 @@ packettrail.exe --selftest 20
 ```
 
 Browse a little while it runs. It prints the top apps and remote IPs with byte
-counts and saves the report in the PacketTrail data folder.
+counts and saves the report in the Packet Trail data folder.
 
 ## Security warnings and trust
 
-PacketTrail's Windows executable is unsigned, and its macOS app is ad-hoc
+Packet Trail's Windows executable is unsigned, and its macOS app is ad-hoc
 signed but not notarised. Some computers may warn or block it on first run.
 A successful run on the development PC does not establish that other
 computers will accept it.
@@ -123,7 +135,7 @@ computers will accept it.
   details and submit the file for review to your security software provider.
   Do not assume a detection is a false positive or disable protection to
   run the app. On a managed computer, ask your IT team to review it.
-- **Platform testing:** Matthew has tested PacketTrail on Windows and macOS. Linux desktop testing by users is still welcome.
+- **Platform testing:** Matthew has tested Packet Trail on Windows and macOS. Linux desktop testing by users is still welcome.
 
 ## Using the dashboard
 
@@ -267,22 +279,22 @@ Ping, MTR and TCP ping offer 1, 4, 10, 20 or 30 samples or rounds.
 | Ping | Enter up to three IP addresses or hostnames, separated by commas, to compare latency and loss. |
 | MTR | Run several rounds to see whether loss or delay at a hop continues to the destination. |
 | Traceroute | Trace the path once. Explore the hops in [Path, Map or Globe](#route-geography). |
-| TCP ping | Enter a host and port (1–65535), or paste `example.com:443`. PacketTrail checks that the port accepts connections before timing TCP handshakes. If it cannot connect, it stops and explains why. |
+| TCP ping | Enter a host and port (1–65535), or paste `example.com:443`. Packet Trail checks that the port accepts connections before timing TCP handshakes. If it cannot connect, it stops and explains why. |
 | Globalping | Compare results from remote probes with the view from your computer where supported. |
 | Speed test | Measure download and upload separately and compare recent results. |
-| App bandwidth limits (Windows) | Run PacketTrail as administrator. Right-click an application and choose **Set bandwidth limits**. Set download, upload or a shared **Total** for both directions. Leave a field blank for no cap. Use **Tools → App bandwidth limits** to remove individual limits or reset all. Limits end when PacketTrail closes. |
-| App bandwidth limits (macOS, prototype) | Right-click an application and choose **Set bandwidth limits** to cap its download, upload or total. macOS asks for an administrator password. The limits end when PacketTrail closes. They apply to the servers the app connects to, so the start of the first connection to a new server can slip through, and UDP without a fixed remote address is not limited. Security or VPN software that manages the macOS packet filter (pf) can conflict with them. |
+| App bandwidth limits (Windows) | Run Packet Trail as administrator. Right-click an application and choose **Set bandwidth limits**. Set download, upload or a shared **Total** for both directions. Leave a field blank for no cap. Use **Tools → App bandwidth limits** to remove individual limits or reset all. Limits end when Packet Trail closes. |
+| App bandwidth limits (macOS, prototype) | Right-click an application and choose **Set bandwidth limits** to cap its download, upload or total. macOS asks for an administrator password. The limits end when Packet Trail closes. They apply to the servers the app connects to, so the start of the first connection to a new server can slip through, and UDP without a fixed remote address is not limited. Security or VPN software that manages the macOS packet filter (pf) can conflict with them. |
 
 #### Windows bandwidth limits
 
 The first limit loads the bundled [WinDivert](https://reqrypt.org/windivert.html)
 driver. Keep the portable app with its `tools` folder. Limits apply across
-processes using the same executable path. PacketTrail checks socket ownership
+processes using the same executable path. Packet Trail checks socket ownership
 every 250 ms, so brief connections can finish before a limit takes effect.
 Loopback, ambiguous shared ports and shared Windows services are excluded.
 The cap counts IP headers. Download limits pace delivery to the app after
 packets reach the PC, so incoming UDP can still use the connection.
-Closing PacketTrail removes its active filters. If a Windows QoS upload
+Closing Packet Trail removes its active filters. If a Windows QoS upload
 policy from another build is still active, restarting Windows clears it.
 
 #### Globalping
@@ -457,7 +469,7 @@ bad. It samples every 2 s in the background and keeps 15 minutes of history.
   set), I/O rate, threads and handles. The capture adds each process's own
   network rate. Searchable, sortable and exportable like the other tables.
 
-To end a process, right-click it (or a group) in the live Processes view, or point at the row and use its **⋯** button. Review the names and PIDs before confirming. Ending processes can lose unsaved work. On macOS and Linux, **End process** asks the program to quit and **Force quit** stops it at once; processes owned by the system or another user need PacketTrail to run as root.
+To end a process, right-click it (or a group) in the live Processes view, or point at the row and use its **⋯** button. Review the names and PIDs before confirming. Ending processes can lose unsaved work. On macOS and Linux, **End process** asks the program to quit and **Force quit** stops it at once; processes owned by the system or another user need Packet Trail to run as root.
 
 Where the figures come from:
 
@@ -482,7 +494,7 @@ packettrail.exe [options]
   --no-elevate     do not show the UAC prompt at start (connections-only unless already admin)
   --limited        force connections-only mode
   --port N         dashboard port on 127.0.0.1 (default 47810; a free port is used if taken)
-  --data DIR       data folder (default: stable per-user PacketTrail folder)
+  --data DIR       data folder (default: stable per-user Packet Trail folder)
   --retention N    days of history to keep (default 90)
   --loopback       include 127.0.0.1 / ::1 traffic (e.g. app -> local proxy/VPN client)
   --selftest N     capture for N seconds, print a diagnostic report, exit
@@ -525,7 +537,7 @@ estimated (not yet measured) at a few MB per busy day.
 
 ## App updates
 
-PacketTrail checks the public GitHub release at launch and every 12 hours. When
+Packet Trail checks the public GitHub release at launch and every 12 hours. When
 there is a newer stable version, a notice appears above the dashboard. Open it
 to read the release notes. *Download update* saves the build for your platform
 in your Downloads folder (or the local data folder's `updates` subfolder when
@@ -552,7 +564,7 @@ Use `--data DIR` to choose another folder.
 | `packettrail.log` | Start-up and error log |
 | `webview2\` | Cache of the built-in window |
 
-Close PacketTrail before copying the folder to another PC. Deleting the folder removes your local history and settings.
+Close Packet Trail before copying the folder to another PC. Deleting the folder removes your local history and settings.
 
 ## How it works
 
@@ -597,10 +609,10 @@ app and shows its icon. Names such as `Browser.app` and `browser.app` keep
 separate traffic histories. Active bandwidth limits appear beside app names.
 The Processes table hides metrics the operating system cannot provide.
 
-> The publisher has tested PacketTrail on Windows and macOS. Linux desktop feedback is welcome.
+> The publisher has tested Packet Trail on Windows and macOS. Linux desktop feedback is welcome.
 
 Both open the dashboard in **their own app window**, like on Windows, using
-the system's WebKit. If that can't start, PacketTrail uses a Chrome, Edge,
+the system's WebKit. If that can't start, Packet Trail uses a Chrome, Edge,
 Chromium or Brave app window, and otherwise your default browser.
 
 **macOS, easiest:** paste this into Terminal. It downloads the right build,
@@ -617,10 +629,10 @@ curl -fsSL https://mattbrianb.github.io/packettrail/install.sh | bash
 `packettrail-macos-x64.zip` for Intel):
 
 1. Unzip it and drag **PacketTrail.app** to *Applications*.
-2. Open it. PacketTrail isn't notarised by Apple (that needs a paid developer
+2. Open it. Packet Trail isn't notarised by Apple (that needs a paid developer
    account), so the first time macOS says it can't verify the developer.
    Click **Done**, then open *System Settings → Privacy & Security*, scroll
-   down and click **Open Anyway** next to PacketTrail. On macOS 14 and earlier you
+   down and click **Open Anyway** next to Packet Trail. On macOS 14 and earlier you
    can instead right-click the app, choose **Open**, then **Open**.
 3. On a managed computer, your IT team may need to approve the app.
 
@@ -642,19 +654,19 @@ commands. Then extract and run:
 ```bash
 tar xzf packettrail-linux-x64.tar.gz
 cd packettrail-linux-x64
-./packettrail --install       # adds PacketTrail to your applications menu, then start it from there
+./packettrail --install       # adds Packet Trail to your applications menu, then start it from there
 ./packettrail                 # or run it directly
 sudo ./packettrail            # full capture (all processes, UDP, DNS); opens in your browser
 ```
 
 The app window needs WebKitGTK 4.1, which most desktops already have
 (`sudo apt install libwebkit2gtk-4.1-0` on Debian/Ubuntu,
-`sudo dnf install webkit2gtk4.1` on Fedora). Run as root, PacketTrail opens your
+`sudo dnf install webkit2gtk4.1` on Fedora). Run as root, Packet Trail opens your
 browser as the desktop user instead of a root window. The Linux build uses a
 `~/.config/packettrail` folder (or `--data DIR` for a custom location).
 
 On macOS and Linux, use *Settings → Download latest* once to install the
-free GeoIP databases. After an app upgrade, PacketTrail checks for missing or stale databases on the next launch.
+free GeoIP databases. After an app upgrade, Packet Trail checks for missing or stale databases on the next launch.
 
 What's weaker than on Windows, and why:
 - **Linux without root** has no UDP and no DNS names, and can only attribute
@@ -676,7 +688,7 @@ What's weaker than on Windows, and why:
 
 ## Licences and attribution
 
-PacketTrail is © 2026 Matthew Burnett. The publisher and copyright appear in the
+Packet Trail is © 2026 Matthew Burnett. The publisher and copyright appear in the
 Windows file properties of `packettrail.exe` (*Details* tab), in Task
 Manager, in *Settings → About* and in `packettrail --version`.
 

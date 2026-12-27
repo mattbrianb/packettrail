@@ -25,7 +25,7 @@ func desktopPaths() (entry, icon string, err error) {
 		filepath.Join(data, "icons", "hicolor", "256x256", "apps", "packettrail.png"), nil
 }
 
-// InstallLauncher adds PacketTrail to this user's applications menu (a
+// InstallLauncher adds Packet Trail to this user's applications menu (a
 // freedesktop .desktop entry plus icon) pointing at exe.
 func InstallLauncher(exe string) (string, error) {
 	if os.Geteuid() == 0 {
@@ -50,7 +50,7 @@ func InstallLauncher(exe string) (string, error) {
 	body := strings.Join([]string{
 		"[Desktop Entry]",
 		"Type=Application",
-		"Name=PacketTrail",
+		"Name=Packet Trail",
 		"GenericName=Network traffic monitor",
 		"Comment=See which app is using your network, and where it goes",
 		"Exec=" + quoted,

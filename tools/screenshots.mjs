@@ -124,6 +124,19 @@ try {
     check(kitView === 'mtr', 'command search failed');
   })()`);
   console.log('Verified traffic peaks, navigation, tool shortcuts and command search');
+  await evaluate(`(() => {
+    const [a,b]=Array.from(document.querySelectorAll('.hero .metric'),el=>el.getBoundingClientRect());
+    if(Math.abs(a.top-b.top)>2 || a.right>b.left) throw Error('stacked metrics');
+    setTab('ips');
+  })()`);
+  await pause(1100);
+  await evaluate(`(() => {
+    document.querySelector('[data-pin-ip]').click();
+    if (!document.querySelector('#ipActions') || tables.ips.pauseReason !== 'pin') throw Error('pin failed');
+    document.querySelector('[data-unpin]').click();
+    if(tables.ips.pauseReason) throw Error('unpin failed');
+  })()`);
+  console.log('Verified side-by-side traffic and pin/unpin');
   // A busy game can drop out of the visible top 500 between polls.
   await navigate(baseUrl + '/?notour&tab=apps');
   await evaluate(`(async () => {
@@ -406,6 +419,7 @@ try {
   await navigate(baseUrl + '/?notour&tab=monitors');
   await evaluate(`(() => {
     const card = $('.mon-card'), timeline = $('.mon-timeline',card);
+    if (!($('.mon-spark path',card) instanceof SVGPathElement) || !$('.mon-spark path',card).getTotalLength()) throw Error('Missing monitor trace');
     const sample = { ...monState.list[0], health: 'warn', avg: 2.76, max: 76, loss: 0 };
     if (monitorStatus(sample) !== 'Latency spike · 76.0 ms (5 min)' ||
         monitorStatus({...sample, loss: 1.5}) !== '1.5% loss (5 min)' ||
@@ -563,11 +577,22 @@ try {
     await viewport(width, height, 'dark');
     await navigate(baseUrl + '/site/');
     await screenshot(join(root, 'dist', 'qa', `website-${name}.png`));
-    checks.push(await evaluate(`(() => { const donate = document.querySelector('.donate-header'); return {width: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, title: document.title, brokenImages: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src), donation: [...document.links].some(a => a.href.includes('paypal.me/matthewbrianburnett')), headerDonate: !!donate && !donate.hidden && donate.href === 'https://github.com/sponsors/mattbrianb' && document.querySelector('.donate .primary')?.href === donate.href && donate.getBoundingClientRect().right <= innerWidth, branding: document.body.innerText.includes('PacketTrail')}; })()`));
+    checks.push(await evaluate(`(() => { const donate = document.querySelector('.donate-header'); return {width: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, title: document.title, brokenImages: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src), donation: [...document.links].some(a => a.href.includes('paypal.me/matthewbrianburnett')), headerDonate: !!donate && !donate.hidden && donate.href === 'https://github.com/sponsors/mattbrianb' && document.querySelector('.donate .primary')?.href === donate.href && donate.getBoundingClientRect().right <= innerWidth, branding: document.body.innerText.includes('Packet Trail')}; })()`));
     await evaluate(`(() => {
       for (const b of document.querySelectorAll('[data-demo]')) {
+        if (!document.querySelector('#peakDown').textContent.includes('Peak')) throw Error('Missing demo peaks');
         b.click();
         if (b.getAttribute('aria-pressed')!=='true') throw Error('Demo navigation');
+        if (b.dataset.demo === 'ips') {
+          document.querySelector('.pin-address').click();
+          document.querySelector('#samplePin button').click();
+          if (!document.querySelector('#samplePin span').textContent.includes('reply')) throw Error('Pinned IP demo');
+          document.querySelector('#samplePin button:last-of-type').click();
+        }
+        if (b.dataset.demo === 'system') {
+          document.querySelector('[data-sort="2"]').click();
+          if (!document.querySelector('[data-panel="system"] tbody tr').textContent.includes('chrome.exe')) throw Error('Memory sort');
+        }
         if (b.dataset.demo === 'map') {
           for (const preset of ['Overview','Performance','Peering']) {
             document.querySelector('[data-preset="'+preset+'"]').click();

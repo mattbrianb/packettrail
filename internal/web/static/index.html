@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>PacketTrail</title>
+<title>Packet Trail</title>
 <script>
   // Apply the saved appearance before first paint (no flash of the wrong theme).
   try { var t = JSON.parse(localStorage.getItem('pt.theme') || '"system"'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -20,7 +20,7 @@
       <svg viewBox="0 0 160 160" width="100%" height="100%"><rect x="1" y="1" width="158" height="158" rx="36" fill="#17181c" stroke="#34363e" stroke-width="2"/><path d="M43 120V86q0-10 10-10h48q19 0 19-19t-19-19H76" fill="none" stroke="#f2f2f4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="120" r="9" fill="#f2f2f4"/><rect x="61" y="23" width="30" height="30" rx="8" fill="#43afff"/><circle cx="73" cy="76" r="8" fill="#ff9a52"/></svg>
     </span>
     <div class="brand-text">
-      <span class="brand-name">PacketTrail</span>
+      <span class="brand-name">Packet Trail</span>
       <span class="host" id="host"></span>
     </div>
   </div>
@@ -67,7 +67,7 @@
     <button type="button" role="tab" data-tab="tools"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 4a6 6 0 0 0-6 8l-5 5a3 3 0 0 0 4 4l6-6a6 6 0 0 0 7-7l-4 4-4-4 4-4Z"/></svg>Tools</button>
     <button type="button" role="tab" data-tab="system"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v3M8 20h8"/></svg>System</button>
   </div>
-<div id="quickTools"><h2>Quick tools</h2></div><button type="button" class="support-link" id="supportLink" aria-label="Support PacketTrail" title="Support PacketTrail" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21 3.4 12.5C-2 6.3 6 0 12 6.2 18 0 26 6.3 20.6 12.5Z"/></svg><span>Support PacketTrail</span></button></nav>
+<div id="quickTools"><h2>Quick tools</h2></div><button type="button" class="support-link" id="supportLink" aria-label="Support Packet Trail" title="Support Packet Trail" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21 3.4 12.5C-2 6.3 6 0 12 6.2 18 0 26 6.3 20.6 12.5Z"/></svg><span>Support Packet Trail</span></button></nav>
 <div class="workspace">
 <section class="hero card" aria-label="Machine-wide traffic">
   <div class="traffic-head"><div><h2>Network traffic</h2><span id="chartTitle" class="chart-title">Live · last 5 minutes</span></div><div class="traffic-controls">  <div class="seg" id="periodSeg" role="radiogroup" aria-label="Time period">
@@ -109,6 +109,7 @@
   <section class="tab" id="tab-apps">
     <div class="card panel">
       <div class="toolbar">
+        <strong class="view-title">Applications</strong>
         <label class="search">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <input type="search" class="filter" placeholder="Search applications" aria-label="Search applications" data-table="apps">
@@ -161,6 +162,7 @@
   <section class="tab" id="tab-ips" hidden>
     <div class="card panel full">
       <div class="toolbar">
+        <strong class="view-title">Remote IPs</strong>
         <button hidden class="btn sm" id="backNetwork">← Networks</button>
         <label class="search">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.2 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -238,6 +240,7 @@
   <section class="tab" id="tab-monitors" hidden>
     <div class="card panel full">
       <div class="toolbar mon-add">
+        <strong class="view-title">Monitors</strong>
         <label class="search mon-target-field">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1.5 8h3l2-5 3 10 2-5h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <input id="monTarget" placeholder="IP address or hostname to monitor" aria-label="Monitor target" autocomplete="off" spellcheck="false">
@@ -259,11 +262,11 @@
           <button type="button" role="radio" data-value="30">30 s</button>
         </div>
         <button type="button" class="btn primary sm" id="monAdd">Add monitor</button>
-      </div>
-      <div class="mon-bar" id="monBar" hidden>
+        <div class="mon-bar" id="monBar" hidden>
         <div class="mon-suggest" id="monSuggest"></div>
         <span class="mon-count" id="monCount"></span>
         <button type="button" class="btn sm" id="monAll" hidden></button>
+      </div>
       </div>
       <div id="healthBar" hidden><strong id="healthText"></strong><select class="field" id="healthSort" aria-label="Monitor order"><option value="normal">Default order</option><option value="health">Needs attention first</option></select><button class="btn sm" id="incidents" aria-pressed="false">Show incidents</button></div>
       <div id="incidentList" hidden></div>
@@ -353,14 +356,13 @@
         </form>
       </div>
       <div class="tool-workspace toolkit-external" id="toolSpeed" hidden>
-        <div class="speed-heading"><h3>Internet speed test</h3><div class="kit-actions"><button type="button" class="btn primary" id="speedRun">Run speed test</button><button type="button" class="btn" id="speedCancel" hidden>Cancel</button></div></div>
-        <div class="speed-server">
+        <div class="speed-heading"><h3>Internet speed test</h3><div class="speed-server">
           <label class="tool-run-field">Test server <select class="field" id="speedServer">
             <option value="cloudflare">Cloudflare (automatic)</option>
             <option value="custom">Custom iperf3 server</option>
           </select></label>
           <span id="speedServerAddress">speed.cloudflare.com</span><span id="speedEdge" hidden></span>
-        </div>
+        </div><div class="kit-actions"><button type="button" class="btn primary" id="speedRun">Run speed test</button><button type="button" class="btn" id="speedCancel" hidden>Cancel</button></div></div>
         <div class="speed-server" id="speedCustom" hidden>
           <label class="tool-run-field">Hostname or IP <input class="field" id="speedHost" maxlength="253" placeholder="iperf.example.com" required></label>
           <label class="tool-run-field">Port <input class="field" id="speedPort" type="number" value="5201" min="1" max="65535" required></label>
@@ -386,7 +388,7 @@
       <div class="tool-workspace toolkit-external" id="toolLimits" hidden>
         <h3>App bandwidth limits</h3>
         <p class="row-note" id="limitsIntro">Right-click an application and choose <strong>Set upload limit</strong>. Windows clears these limits at restart.</p>
-        <div class="kit-actions"><button class="btn" id="limitsApplications">Go to Applications</button><button class="btn" id="limitsRefresh">Refresh</button><button class="btn" id="limitsReset" disabled>Reset all</button></div>
+        <div class="kit-actions"><button class="btn primary" id="limitsApplications">Set app limits in Applications</button><button class="btn" id="limitsRefresh">Refresh</button><button class="btn" id="limitsReset" disabled>Reset all</button></div>
         <p id="limitListStatus" role="status"></p>
         <ul id="activeLimits"></ul>
       </div>
@@ -408,7 +410,7 @@
       <div class="card sys-tile" id="tileTcp"><span class="st-label"><i class="sw" style="background:var(--s4)"></i>TCP retransmits</span><span class="st-val">–</span><span class="st-sub">&nbsp;</span><canvas height="36"></canvas></div>
     </div>
     <div class="sys-row">
-      <div class="card sys-card"><div id="sysHints"></div><details id="sysHintHistory"><summary>Alert history</summary><p>Last 50 alerts from this session</p><ul></ul></details></div>
+      <div class="card sys-card"><div id="sysHints"></div><button id="byMemory" class="btn sm">View processes by memory</button><details id="sysHintHistory"><summary>Alert history</summary><p>Last 50 alerts from this session</p><ul></ul></details></div>
       <div class="card sys-card">
         <div class="card-label sys-label"><span>Last 15 minutes</span>
           <span class="sys-legend"><span class="mix-leg"><span class="sw" style="background:var(--rx)"></span>CPU</span><span class="mix-leg"><span class="sw" style="background:var(--s3)"></span>Memory</span><span class="mix-leg"><span class="sw" style="background:var(--tx)"></span>Disk busy</span></span>
@@ -428,6 +430,7 @@
         <div class="spacer"></div>
         <button type="button" class="btn" data-export="ifaces"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
       </div>
+      <div class="caption-row" id="adapterSummary" hidden></div>
       <div class="scroll" id="wrap-ifaces"><table id="t-ifaces"></table></div>
     </div>
     <div class="card panel sys-panel" data-system-panel="disks" hidden>
@@ -435,6 +438,7 @@
         <span class="panel-title">Disks</span>
         <span class="count" id="count-disks"></span>
       </div>
+      <div class="caption-row" id="driveSummary"></div>
       <div class="scroll" id="wrap-disks"><table id="t-disks"></table></div>
     </div>
     <div class="card panel sys-panel" data-system-panel="procs" hidden>
@@ -448,6 +452,7 @@
         <div class="spacer"></div>
         <button type="button" class="btn" data-export="procs"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export CSV</button>
       </div>
+      <div class="caption-row"><div id="machineUsage"></div><div class="push" id="usageOrder">Order by <button class="btn sm" data-order="cpu">CPU ↓</button><button class="btn sm" data-order="mem">Memory ↓</button><button class="btn sm" data-order="netIn">Download ↓</button></div></div>
       <div class="scroll procs-scroll" id="wrap-procs"><table id="t-procs"></table></div>
     </div>
   </section>
@@ -504,7 +509,7 @@
     <p id="limitState" role="status"></p>
   </form>
 </dialog>
-<dialog id="supportModal" aria-labelledby="supportTitle"><form method="dialog"><h2 id="supportTitle">Support PacketTrail</h2><p>Help fund development and testing.</p><a href="#" data-link="https://github.com/sponsors/mattbrianb">Sponsor on GitHub ↗</a><a href="#" data-link="https://paypal.me/matthewbrianburnett">Donate with PayPal ↗</a><button class="btn sm">Close</button></form></dialog>
+<dialog id="supportModal" aria-labelledby="supportTitle"><form method="dialog"><h2 id="supportTitle">Support Packet Trail</h2><p>Help fund development and testing.</p><a href="#" data-link="https://github.com/sponsors/mattbrianb">Sponsor on GitHub ↗</a><a href="#" data-link="https://paypal.me/matthewbrianburnett">Donate with PayPal ↗</a><button class="btn sm">Close</button></form></dialog>
 <dialog id="columnsDialog" aria-label="Application columns"><form method="dialog"><strong id="columnsTitle">Columns</strong>
   <div id="columnPresets" class="kit-actions"></div><div id="columnChoices"></div><button class="btn sm" id="resetColumns" type="button">Reset widths</button>
 <div class="kit-actions"><span id="columnCount" role="status"></span><button class="btn" type="button" id="cancelColumns">Cancel</button><button class="btn primary" id="applyColumns">Apply</button></div></form></dialog>
@@ -522,7 +527,7 @@
       <div class="row update-top">
         <div class="row-main">
           <strong id="updateTitle">Checking for updates…</strong>
-          <span class="row-note" id="updateSummary">Checks the public PacketTrail release on GitHub at launch and every 12 hours.</span>
+          <span class="row-note" id="updateSummary">Checks the public Packet Trail release on GitHub at launch and every 12 hours.</span>
         </div>
         <button type="button" class="btn" id="updateCheck">Check now</button>
       </div>
@@ -583,7 +588,7 @@
         <svg viewBox="0 0 160 160" width="100%" height="100%"><rect x="1" y="1" width="158" height="158" rx="36" fill="#17181c" stroke="#34363e" stroke-width="2"/><path d="M43 120V86q0-10 10-10h48q19 0 19-19t-19-19H76" fill="none" stroke="#f2f2f4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="120" r="9" fill="#f2f2f4"/><rect x="61" y="23" width="30" height="30" rx="8" fill="#43afff"/><circle cx="73" cy="76" r="8" fill="#ff9a52"/></svg>
       </span>
       <div class="about-text">
-        <strong>PacketTrail</strong>
+        <strong>Packet Trail</strong>
         <span id="aboutVersion"></span>
         <span id="aboutCopy">© 2026 Matthew Burnett</span>
       </div>
@@ -617,10 +622,10 @@
     <div class="help-content scroll" id="helpContent">
       <section id="help-start">
         <h4>Getting started</h4>
-        <p>PacketTrail shows which apps on this PC talk to which addresses on the network, how much data each one moves, and who owns those addresses.</p>
+        <p>Packet Trail shows which apps on this PC talk to which addresses on the network, how much data each one moves, and who owns those addresses.</p>
         <ul>
           <li><b>Run it as administrator</b> on Windows for byte counts, RTT and Loss ↓. Without admin rights it runs in <i>connections only</i> mode: you see who talks to whom, but not how much. The status pill at the top left shows the mode and offers <i>Restart as administrator</i>.</li>
-          <li><b>Live or history:</b> <i>Live</i> shows this session. <i>1H</i> to <i>All</i> read the stored history, which is kept for 90 days in your PacketTrail data folder. Every table and chart follows this choice.</li>
+          <li><b>Live or history:</b> <i>Live</i> shows this session. <i>1H</i> to <i>All</i> read the stored history, which is kept for 90 days in your Packet Trail data folder. Every table and chart follows this choice.</li>
           <li><b>Units and appearance:</b> <i>bps</i> or <i>B/s</i> for rates, and the three icons for system, light or dark appearance.</li>
           <li><b>Copying:</b> every IP, hostname, prefix and ASN has a copy button, and each detail panel has <i>Copy details</i>. Tables don't refresh while you have text selected.</li>
           <li><b>Pause</b> holds a traffic table still so you can sort, copy or export it. Opening details automatically pauses the list behind them. Close details or choose <b>Resume</b> to catch up. Capture and diagnostics keep running.</li>
@@ -654,7 +659,7 @@
           <dt>A dash (–)</dt><dd>Nothing measured yet. It is not the same as zero.</dd>
         </dl>
       </section>
-      <section id="help-tools"><h4>Tools</h4><dl class="help-dl" id="helpToolList"></dl><p>PacketTrail reports the 90th percentile of seven Cloudflare transfers in each direction. For iperf3 it reports average throughput.</p></section>
+      <section id="help-tools"><h4>Tools</h4><dl class="help-dl" id="helpToolList"></dl><p>Packet Trail reports the 90th percentile of seven Cloudflare transfers in each direction. For iperf3 it reports average throughput.</p></section>
       <section id="help-diag">
         <h4>Diagnostics</h4>
         <p>Open them from any IP's details panel, from the <i>Tools</i> tab, or with the MTR button on a monitor card.</p>
@@ -686,15 +691,15 @@
           <li>Anonymous PeeringDB lookups by AS number, when Networks is open.</li>
           <li>The probes you start: diagnostics, monitors and the route map. ISP detection also sends a few pings towards 1.1.1.1, at most every 6 hours.</li>
           <li>The free DB-IP Lite GeoIP databases: included with the Windows installer, refreshed after an app upgrade or when you click <i>Download latest</i> in Settings.</li>
-          <li>Public PacketTrail release metadata from GitHub, checked at launch and every 12 hours. An update file downloads only when you click <i>Download update</i>. History and test results are never sent.</li>
+          <li>Public Packet Trail release metadata from GitHub, checked at launch and every 12 hours. An update file downloads only when you click <i>Download update</i>. History and test results are never sent.</li>
         </ul>
-        <p>PacketTrail stores traffic history, settings and local test results on this PC.</p>
+        <p>Packet Trail stores traffic history, settings and local test results on this PC.</p>
       </section>
       <section id="help-trouble">
         <h4>Troubleshooting</h4>
         <dl class="help-dl">
           <dt>“Connections only · no byte counts”</dt><dd>The app isn't running as administrator. Click <i>Restart as administrator</i> in the status pill.</dd>
-          <dt>Windows SmartScreen or an antivirus warns about the app</dt><dd>PacketTrail isn't code-signed, so Windows can't show a verified publisher. On a new PC, SmartScreen may say “Windows protected your PC”: click <i>More info</i>, then <i>Run anyway</i>. If an antivirus quarantines it, restore the file and report it as a false positive to that vendor. Only allow it if you got the file from someone you trust. Compare its SHA-256 with <code>SHA256SUMS.txt</code> to be sure it's unchanged.</dd>
+          <dt>Windows SmartScreen or an antivirus warns about the app</dt><dd>Packet Trail isn't code-signed, so Windows can't show a verified publisher. On a new PC, SmartScreen may say “Windows protected your PC”: click <i>More info</i>, then <i>Run anyway</i>. If an antivirus quarantines it, restore the file and report it as a false positive to that vendor. Only allow it if you got the file from someone you trust. Compare its SHA-256 with <code>SHA256SUMS.txt</code> to be sure it's unchanged.</dd>
           <dt>RTT or Loss ↓ show dashes</dt><dd>They need admin rights, and they only exist for TCP. Browsers often use QUIC (UDP) for Google and YouTube, which has no TCP figures.</dd>
           <dt>Peering says “Looking up…”</dt><dd>PeeringDB limits anonymous lookups, so results arrive in batches every few seconds. The note above the table says when PeeringDB asked the app to wait.</dd>
           <dt>An app shows no traffic</dt><dd>Check the period: <i>Live</i> only covers this session. Apps that only talk to this PC itself are hidden unless the app was started with <code>--loopback</code>.</dd>
@@ -703,7 +708,7 @@
       </section>
       <section id="help-about">
         <h4>About</h4>
-        <p><b>PacketTrail</b> <span id="helpVersion"></span><br><span id="helpCopy">© 2026 Matthew Burnett</span></p>
+        <p><b>Packet Trail</b> <span id="helpVersion"></span><br><span id="helpCopy">© 2026 Matthew Burnett</span></p>
         <p>The full manual is <code>README.md</code> in the app's folder. Settings shows the capture status, app updates, storage and GeoIP databases.</p>
       </section>
     </div>
