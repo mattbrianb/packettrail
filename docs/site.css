@@ -209,6 +209,12 @@ html[data-reg="plain"] .swap > [data-v="eng"], html[data-reg="eng"] .swap > [dat
 .dl-main { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; }
 .dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
 .dl-help { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+.dl-help h2 { margin: 0; }
+@media (min-width: 961px) {
+  .dl-grid { align-items: center; }
+  .dl-grid:has(details[open]) { align-items: start; }
+  .dl-grid:has(details[open]) > * { margin-top: var(--download-offset, 0px); }
+}
 .dl-help > .panel { padding-bottom: 16px; }
 .dl-help .panel summary { padding-top: 0; }
 .panel { padding: 22px 22px 8px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }

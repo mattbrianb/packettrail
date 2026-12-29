@@ -32,6 +32,17 @@ for (const s of switches) {
 }
 setRegister(root.dataset.reg === 'eng' ? 'eng' : 'plain', false);
 
+// Keep the centred download controls anchored while either section expands.
+const downloadHelp = document.querySelector('.dl-help');
+downloadHelp?.addEventListener('click', event => {
+  if (!event.target.closest('summary') || downloadHelp.querySelector('details[open]')) return;
+  const grid = downloadHelp.parentElement;
+  const top = grid.getBoundingClientRect().top;
+  for (const column of grid.children) {
+    column.style.setProperty('--download-offset', (column.getBoundingClientRect().top - top) + 'px');
+  }
+});
+
 /* ---------- copy buttons (download commands) ---------- */
 for (const b of document.querySelectorAll('[data-copy]')) {
   const label = b.textContent;
