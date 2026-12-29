@@ -206,13 +206,11 @@ html[data-reg="plain"] .swap > [data-v="eng"], html[data-reg="eng"] .swap > [dat
 
 /* download */
 .download { padding: 120px 0 90px; }
-.dl-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 24px 48px; margin-bottom: 28px; }
-.dl-head p { color: var(--text-2); font-size: 1.06rem; margin: 0; }
-.dl-main { display: grid; justify-items: start; gap: 10px; }
+.dl-main { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; }
 .dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
-.dl-help { display: grid; gap: 20px; min-width: 0; }
+.dl-help { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 .dl-help > .panel { padding-bottom: 16px; }
-.dl-help summary { padding-top: 0; }
+.dl-help .panel summary { padding-top: 0; }
 .panel { padding: 22px 22px 8px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
 .panel ol { margin: 0 0 16px; padding-left: 20px; color: var(--text-2); }
 .panel li + li { margin-top: 8px; }
@@ -303,7 +301,6 @@ html:not([data-arch="arm64"]) [data-arch-for="arm64"], html[data-arch="arm64"] [
   .sat { position: relative; left: auto !important; right: auto !important; bottom: auto; margin: -22px 12px 0 16px; }
   /* phones get a tighter crop, so the product reads at this size */
   .crop { --cx: var(--mcx) !important; --cy: var(--mcy) !important; --cw: var(--mcw) !important; --ch: var(--mch) !important; }
-  .dl-head { align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -321,8 +318,13 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
 #release-notes details { border-bottom:1px solid var(--hair); scroll-margin-top:84px; }
 #release-notes summary span { margin-left:12px; font-weight:400; }
 #release-notes small { margin-left:12px; color:var(--text-2); }
-/* Let the installer and version line size the column, even with the command open. */
-.dl-main details { contain: inline-size; justify-self: stretch; min-width: 0; }
+.dl-main details { justify-self: stretch; min-width: 0; }
+.dl-main summary { display: flex; align-items: center; gap: 10px; width: fit-content; color: var(--text-2); }
+.dl-main summary::-webkit-details-marker { display: none; }
+.dl-main summary::before { content: ""; width: 12px; height: 12px; background: linear-gradient(currentColor,currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor,currentColor) center / 2px 100% no-repeat; }
+.dl-main details[open] summary::before { background-size: 100% 2px, 0 0; }
+.dl-main summary:hover, .dl-main details[open] summary { color: var(--text); }
+.dl-main details .fine { display: block; margin-top: 8px; }
 .donate [data-donate=paypal] { background:transparent; border-color:transparent; text-decoration:underline; font-weight:400; }
 
 @media (min-width: 1500px) {
