@@ -166,7 +166,7 @@ html[data-reg="plain"] .swap > [data-v="eng"], html[data-reg="eng"] .swap > [dat
 .w-row.ipfocus > :nth-child(5) { color: var(--accent); font-weight: 700; }
 
 /* feature questions */
-.q { padding: 120px 0; }
+.q { padding: 80px 0; }
 .hero + .q { padding-top: 48px; }
 .q + .q { padding-top: 40px; }
 .q-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; }
@@ -194,8 +194,9 @@ html[data-reg="plain"] .swap > [data-v="eng"], html[data-reg="eng"] .swap > [dat
 .sat small { display: block; color: var(--text-2); font-size: 0.86rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
 /* privacy */
-.privacy { padding: 110px 0; margin-top: 40px; background: var(--bg-2); border-block: 1px solid var(--edge); }
-.privacy-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: start; }
+.privacy { padding: clamp(40px, 5vw, 72px) 0; background: var(--bg-2); border-block: 1px solid var(--edge); }
+.privacy-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; }
+.privacy-grid .fine { margin-bottom: 0; }
 .privacy-grid p { color: var(--text-2); font-size: 1.06rem; }
 .leaves { list-style: none; margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
 .leaves li { padding: 16px 20px 16px 52px; position: relative; color: var(--text-2); }
@@ -205,16 +206,12 @@ html[data-reg="plain"] .swap > [data-v="eng"], html[data-reg="eng"] .swap > [dat
 .leaves b { color: var(--text); }
 
 /* download */
-.download { padding: 120px 0 90px; }
+.download { padding: clamp(40px, 5vw, 72px) 0; }
 .dl-main { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; }
 .dl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
 .dl-help { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 .dl-help h2 { margin: 0; }
-@media (min-width: 961px) {
-  .dl-grid { align-items: center; }
-  .dl-grid:has(details[open]) { align-items: start; }
-  .dl-grid:has(details[open]) > * { margin-top: var(--download-offset, 0px); }
-}
+.platforms details { border-top: 1px solid var(--hair); padding: 4px 0; }
 .dl-help > .panel { padding-bottom: 16px; }
 .dl-help .panel summary { padding-top: 0; }
 .panel { padding: 22px 22px 8px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
@@ -277,7 +274,7 @@ html:not([data-arch="arm64"]) [data-arch-for="arm64"], html[data-arch="arm64"] [
   .hero-grid, .q-grid, .q-head, .privacy-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .q.flip .q-copy { order: 0; }
   .stage { margin-right: calc(-1 * var(--out)); }
-  .dl-grid { grid-template-columns: minmax(0, 1fr); }
+  .privacy-grid, .dl-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .q { padding: 72px 0; }
   .q + .q { padding-top: 40px; }
   .bleed-l { margin-left: 0; margin-right: calc(-1 * var(--out)); }

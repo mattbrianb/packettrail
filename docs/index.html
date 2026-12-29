@@ -15,10 +15,10 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="site.css?v=download-center1">
+<link rel="stylesheet" href="site.css?v=section-spacing1">
 <script src="os.js"></script>
 <script>try { var v = new URLSearchParams(location.search).get('view') || localStorage.getItem('pt.view'); if (v === 'engineer') document.documentElement.dataset.reg = 'eng'; } catch (e) {}</script>
-<script type="module" src="site.js?v=download-center1"></script>
+<script type="module" src="site.js?v=section-spacing1"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -456,10 +456,13 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
             <li><a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-x64.tar.gz"><span>Linux · x64</span><code>packettrail-linux-x64.tar.gz</code></a></li>
             <li><a href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-linux-arm64.tar.gz"><span>Linux · ARM64</span><code>packettrail-linux-arm64.tar.gz</code></a></li>
           </ul>
-          <p class="fine" data-not-for="windows"><b>Windows:</b> run the installer and launch Packet Trail from the Start menu. Choose <b>Yes</b> at the administrator prompt for full capture.</p>
-          <p class="fine" data-not-for="macos"><b>macOS:</b> paste this into Terminal instead of downloading a zip. It puts Packet Trail in Applications, and it opens without the security prompt a browser download gets.</p>
-          <div class="cmd cmd-block" data-not-for="macos"><code id="macos-install-other">curl -fsSL https://mattbrianb.github.io/packettrail/install.sh | bash</code><button type="button" class="copy-button" data-copy="macos-install-other" aria-live="polite">Copy</button></div>
-          <p class="fine" data-not-for="linux"><b>Linux:</b> run <span class="cmd-inline"><code id="inline-command-5">./packettrail --install</code><button type="button" class="copy-button" data-copy="inline-command-5" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add it to your apps menu. The app window needs WebKitGTK 4.1; run with <code>sudo</code> for full detail.</p>
+          <details>
+            <summary>Installation tips for other platforms</summary>
+            <p class="fine" data-not-for="windows"><b>Windows:</b> run the installer and launch Packet Trail from the Start menu. Choose <b>Yes</b> at the administrator prompt for full capture.</p>
+            <p class="fine" data-not-for="macos"><b>macOS:</b> paste this into Terminal instead of downloading a zip. It puts Packet Trail in Applications, and it opens without the security prompt a browser download gets.</p>
+            <div class="cmd cmd-block" data-not-for="macos"><code id="macos-install-other">curl -fsSL https://mattbrianb.github.io/packettrail/install.sh | bash</code><button type="button" class="copy-button" data-copy="macos-install-other" aria-live="polite">Copy</button></div>
+            <p class="fine" data-not-for="linux"><b>Linux:</b> run <span class="cmd-inline"><code id="inline-command-5">./packettrail --install</code><button type="button" class="copy-button" data-copy="inline-command-5" aria-label="Copy ./packettrail --install" aria-live="polite">Copy</button></span> to add it to your apps menu. The app window needs WebKitGTK 4.1; run with <code>sudo</code> for full detail.</p>
+          </details>
         </div>
       </div>
     </div>
