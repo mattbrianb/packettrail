@@ -321,7 +321,8 @@ summary { cursor:pointer; padding:10px 0; font-weight:600; }
 #release-notes details { border-bottom:1px solid var(--hair); scroll-margin-top:84px; }
 #release-notes summary span { margin-left:12px; font-weight:400; }
 #release-notes small { margin-left:12px; color:var(--text-2); }
-.dl-main details { max-width:100%; min-width:0; }
+/* Let the installer and version line size the column, even with the command open. */
+.dl-main details { contain: inline-size; justify-self: stretch; min-width: 0; }
 .donate [data-donate=paypal] { background:transparent; border-color:transparent; text-decoration:underline; font-weight:400; }
 
 @media (min-width: 1500px) {
