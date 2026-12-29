@@ -515,7 +515,10 @@ class Table {
     const grips = [];
     this.layoutColumns = () => {
       const style = getComputedStyle(this.wrap);
-      const available = this.wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      // A hidden tab can rebuild its columns (e.g. after a limit reset).
+      // Reuse its last visible width since showing it at the same size skips resize.
+      const widthPx = this.wrap.clientWidth || this.layoutWidth || 0;
+      const available = widthPx - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const base = Math.max(minimum,available);
       let width = 0;
       for (const f of fields) {

@@ -299,6 +299,37 @@ try {
     $('#help').close();
   })()`);
   console.log('Verified responsive columns, process scrolling and contextual help');
+  await viewport(3440, 1376, 'dark');
+  await navigate(baseUrl + '/?notour&tab=apps');
+  await evaluate(`(async()=>{
+    const original = window.fetch;
+    let limits = [];
+    window.fetch = async (url,opts) => {
+      if (url === '/api/traffic-limits/reset') {
+        limits = limits.filter(l => l.id !== JSON.parse(opts.body).id);
+        return Response.json({});
+      }
+      if (url === '/api/traffic-limits') return Response.json(limits);
+      return original(url,opts);
+    };
+    try {
+      const table = tables.apps;
+      await refreshUploadRules();
+      const before = table.el.offsetWidth;
+      if (before < 3000) throw Error('Expected full-width Applications table');
+      limits = [{id:'chrome.exe',path:'chrome.exe',totalKbps:5000}];
+      await refreshUploadRules();
+      $('#appMenuManage').click();
+      for (let i=0; i<50 && !activeLimits.querySelector('button'); i++) await sleep(20);
+      activeLimits.querySelector('li:last-child button:last-child').click();
+      for (let i=0; i<50 && updatingLimits; i++) await sleep(20);
+      if (updatingLimits || uploadLimits.size || limits.length) throw Error('Reset failed');
+      $('#limitsApplications').click();
+      await sleep(350);
+      const after = table.el.offsetWidth;
+      if (before !== after) throw Error('Applications width after reset: '+before+' -> '+after);
+    } finally { window.fetch = original; }
+  })()`);
   await viewport(1600, 900, 'dark');
   await navigate(baseUrl + '/?notour&tab=system');
   await evaluate(`(async()=>{

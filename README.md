@@ -15,6 +15,8 @@ connections, trace a route or track latency over time. In Networks, select a pro
 
 Read download and upload rates side by side, with session totals and peak rates below each reading. The latency strip shows your running monitors on every tab.
 
+**Updated v1.0.0** · Resetting the last bandwidth limit in Tools now preserves the Applications table layout, including custom column widths. If you already have v1.0.0, download the current build manually to get the fix.
+
 ### Find a game's server
 
 1. Open **Applications**, choose the game and sort its connections by traffic.
