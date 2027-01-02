@@ -395,7 +395,7 @@ class Table {
       const cls = [c.num ? 'num' : '', sorted ? 'sorted' : '', c.nosort ? 'nosort' : '', c.cls && c.cls.includes('chev') ? 'chev' : ''].join(' ').trim();
       const title = c.nosort ? '' : esc(c.title || 'Sort by ' + c.label);
       const sortState = sorted ? ` aria-sort="${this.sort.dir > 0 ? 'ascending' : 'descending'}"` : '';
-      return `<th class="${cls}" data-key="${c.key}" title="${title}"${sortState}>${sorted && c.num ? arrow : ''}${esc(c.label)}${sorted && !c.num ? arrow : ''}</th>`;
+      return `<th class="${cls}" data-key="${c.key}" title="${title}"${sortState}>${esc(c.label)}${sorted ? arrow : ''}</th>`;
     }).join('') + '</tr>';
     if (head !== this.headSig) {
       this.thead.innerHTML = head;
@@ -463,6 +463,7 @@ class Table {
       let ent = this.ents.get(k);
       if (!ent) { ent = this.makeEnt(k); this.ents.set(k, ent); }
       ent.row = r;
+      if (this.id === 'ips') ent.tr.classList.toggle('pinned-ip', r.ip === pinnedAddress);
       cols.forEach((c, i) => {
         const h = this.cellHtml(c, r);
         if (ent.html[i] !== h) { ent.tr.cells[i].innerHTML = h; ent.html[i] = h; }
@@ -783,15 +784,30 @@ function countryHtml(r) {
 const countryText = r => r.scope ? r.scope : `${r.cc || ''} ${r.country || ''}`;
 const countrySort = r => r.scope ? '~' + r.scope : (r.country || '');
 const asnText = r => r.asn ? 'AS' + r.asn : '';
+let pinnedAddress = '';
+function pinnableIPCell(r) {
+  const label = r.ip === pinnedAddress ? 'Unpin' : 'Pin';
+  return ipCell(r) + `<button class="pin-ip" title="${label} address" aria-label="${label} ${esc(r.ip)}" data-pin-ip="${esc(r.ip)}">${label}</button>`;
+}
 function clearPinnedAddress() {
+  if (!pinnedAddress) return;
+  pinnedAddress = '';
   $('#ipActions')?.remove();
-  $('#t-ips .pinned-ip')?.classList.remove('pinned-ip');
+  tables.ips.render(true);
+}
+function unpinAddress() {
+  const ip = pinnedAddress;
+  clearPinnedAddress();
+  if (tables.ips.pauseReason === 'pin') tables.ips.setPause('');
+  $('#t-ips [data-pin-ip="' + CSS.escape(ip) + '"]')?.focus({preventScroll:true});
 }
 function pinAddress(button) {
-  clearPinnedAddress();
   const ip = button.dataset.pinIp;
+  if (ip === pinnedAddress) return unpinAddress();
+  $('#ipActions')?.remove();
+  pinnedAddress = ip;
   if (!tables.ips.pauseReason) tables.ips.setPause('pin');
-  button.closest('tr').classList.add('pinned-ip');
+  tables.ips.render(true);
   const bar = document.createElement('div');
   bar.id = 'ipActions';
   bar.className = 'caption-row';
@@ -804,11 +820,7 @@ function pinAddress(button) {
     if (!action) return;
     if (action.dataset.test) testTarget(ip, action.dataset.test);
     if (action.hasAttribute('data-monitor')) addMonitor({target:ip,name:ip,method:'icmp',interval:2});
-    if (action.hasAttribute('data-unpin')) {
-      clearPinnedAddress();
-      if (tables.ips.pauseReason === 'pin') tables.ips.setPause('');
-      button.focus({preventScroll:true});
-    }
+    if (action.hasAttribute('data-unpin')) unpinAddress();
   };
 }
 $('#t-ips').addEventListener('click', e => {
@@ -1803,7 +1815,7 @@ tables.flows = new Table('flows', [
 
 tables.ips = new Table('ips', [
   chevCol(),
-  { key: 'ip', label: 'Remote IP', cls: 'ipcell', html: r => ipCell(r) + `<button class="pin-ip" title="Pin address" aria-label="Pin ${esc(r.ip)}" data-pin-ip="${esc(r.ip)}">Pin</button>`, sortVal: r => ipKey(r.ip) },
+  { key: 'ip', label: 'Remote IP', cls: 'ipcell', html: pinnableIPCell, sortVal: r => ipKey(r.ip) },
   { key: 'host', label: 'Hostname (DNS)', cls: 'trunc', tip: r => r.host },
   ...rateCols(), ...byteCols(), ...qualityCols(), ...geoCols(),
   { key: 'apps', label: 'Applications', cls: 'trunc', tip: r => r.apps },

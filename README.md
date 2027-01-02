@@ -15,7 +15,7 @@ connections, trace a route or track latency over time. In Networks, select a pro
 
 Read download and upload rates side by side, with session totals and peak rates below each reading. The latency strip shows your running monitors on every tab.
 
-**Updated v1.0.0** · Resetting the last bandwidth limit in Tools now preserves the Applications table layout, including custom column widths. If you already have v1.0.0, download the current build manually to get the fix.
+**Updated v1.0.0** · Table headings and values now line up on the left, even after resizing or sorting. Unpin a remote IP from its row or beside Monitor while details are open. Resetting the last bandwidth limit in Tools preserves custom column widths. If you already have v1.0.0, download the current build manually to get the fix.
 
 ### Find a game's server
 
