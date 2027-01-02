@@ -550,20 +550,48 @@ for(const button of stage.querySelectorAll('[data-sort]'))button.onclick=()=>{
   for(const option of stage.querySelectorAll('[data-sort]'))option.setAttribute('aria-pressed',String(button===option));
 };
 
-// Each guide step opens the matching view in the existing sample workspace.
-for (const step of document.querySelectorAll('#guide [data-go]')) {
-  step.onclick = () => {
-    const tab = stage.querySelector('[data-demo="' + step.dataset.go + '"]');
-    if (step.dataset.go === 'apps') {
-      searchDemo.value = '';
-      stage.classList.remove('latency');
-      refreshDemoRows();
-    }
-    if (step.dataset.go === 'monitors' && document.getElementById('sampleTimeline').hidden) {
-      document.getElementById('timelineToggle').click();
-    }
-    tab.click();
-    tab.focus({preventScroll:true});
-    stage.scrollIntoView({block:'center'});
-  };
+// Illustrative scenarios are independent of the animated app workspace.
+function setupScenarios() {
+  const cases=[
+  {
+   q:'Why is my game latency so high?',panel:'Applications',metric:'Game server ping',values:['148 ms','32 ms'],action:'Pause the Steam update',event:'Update paused',
+   story:['Your game starts lagging just as Steam begins a large update. The download is using 48 Mbps on a 50 Mbps connection. What happens if you pause it?','Ping fell from 148 ms to 32 ms after the update paused. In this example, competing traffic was adding delay. Try scheduling updates outside your gaming hours.'],
+   rows:[['Application','Download','Round trip'],['Game','0.8 Mbps',['148 ms','32 ms']],['Steam',['48 Mbps','0 Mbps'],['46 ms','—']],['Discord','0.2 Mbps',['136 ms','24 ms']]],
+   steps:[['Find the spike','Check when your game ping rises.'],['Check Applications','Sort by download rate to spot a busy background app.'],['Test one change','Pause the update in Steam and compare your in-game ping.']]
+  },
+  {
+   q:'Why is my download taking so long?',panel:'Applications',metric:'Browser download rate',values:['5 Mbps','44 Mbps'],action:'Pause cloud sync',event:'Sync paused',
+   story:['Your browser is downloading a 1 GB file at just 5 Mbps. OneDrive is also fetching a folder at 39 Mbps. Try pausing sync while the file downloads.','The browser now gets 44 Mbps. At that rate, a fresh 1 GB download would take about 3 minutes instead of 27. Resume sync when the file finishes.'],
+   rows:[['Application','Download','Share'],['Browser',['5 Mbps','44 Mbps'],['11%','98%']],['OneDrive',['39 Mbps','0 Mbps'],['87%','0%']],['Other apps','1 Mbps','2%']],
+   steps:[['Check the total','The connection is moving 45 Mbps, even while the browser feels slow.'],['Find the competition','Compare each app’s download rate with the total.'],['Repeat the test','Pause sync in OneDrive. If the rate stays low, try a different download source.']]
+  },
+  {
+   q:'Why are my network sessions dropping?',panel:'Monitors',metric:'Gateway packet loss · last 20 probes',values:['15%','0%'],action:'Switch to Ethernet',event:'Wired connection',
+   story:['An SSH session keeps disconnecting. The router and two public targets miss replies at the same time over Wi-Fi. Try a wired connection to isolate the local link.','All three targets replied to the latest 20 probes over Ethernet. This points to the Wi-Fi link. Reconnect over Wi-Fi near the router to see whether the drops return.'],
+   rows:[['Monitor','Replies','Loss'],['Gateway',['17 / 20','20 / 20'],['15%','0%']],['Cloudflare',['17 / 20','20 / 20'],['15%','0%']],['Quad9',['17 / 20','20 / 20'],['15%','0%']]],
+   steps:[['Monitor the router','Use the local gateway as your first checkpoint.'],['Compare targets','Look for gaps at the same time across several destinations.'],['Isolate the link','Retest over Ethernet. Missed ping replies alone don’t prove a session failed.']]
+  }];
+  const el=id=>document.querySelector('#guide #'+id),tabs=[...document.querySelectorAll('#guide .choices button')];
+  let selected=0,after=false;
+  function render(){
+   const c=cases[selected],state=Number(after),write=(id,text)=>el(id).textContent=text;
+   tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
+   write('question',c.q);write('panel',c.panel);write('metric',c.metric);write('story',c.story[state]);write('value',c.values[state]);write('action',after?'↺  Reset example':c.action);write('event',after?c.event:'');
+   el('stats').innerHTML=c.rows.map((row,i)=>{let tag=i?'td':'th';return '<tr>'+row.map(x=>'<'+tag+'>'+(Array.isArray(x)?x[state]:x)+'</'+tag+'>').join('')+'</tr>'}).join('');
+   el('steps').innerHTML=c.steps.map(([title,body],i)=>'<div><span>0'+(i+1)+'</span><b>'+title+'</b><p>'+body+'</p></div>').join('');
+   const loss=selected===2;
+   const points=Array.from({length:121},(_,i)=>{
+   let fixed=after&&i>=60;
+   let y=loss?(fixed?102:24):selected===0?(fixed?88:27):(fixed?21:95);
+   if(i<16&&!loss)y=selected===0?88:21;
+   return i*5+','+(y+(loss?0:(Math.sin(i*12.8)+Math.cos(i*2.6)+Math.sin(i*.55))*(fixed?1.5:3))).toFixed(1);
+   });
+   let line=loss?'M0 24 H'+(after?'300 V102 H600':'600'):'M'+points.join(' ');
+   el('guide-chart').innerHTML='<svg viewBox="0 0 600 116" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="guide-fill" x2="0" y2="1"><stop stop-color="#4386ff" stop-opacity=".28"/><stop offset="1" stop-color="#4386ff" stop-opacity="0"/></linearGradient></defs><path d="M0 20H600M0 60H600M0 100H600" stroke="#8596ac" stroke-opacity=".28" stroke-dasharray="2 5"/><path fill="url(#guide-fill)" d="'+line+' V116H0Z"/><path d="'+line+'" fill="none" stroke="#498cff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>'+(after?'<path d="M300 0V116" stroke="#889bb5" stroke-dasharray="4 4"/>':'')+'</svg>';
+   write('announce',c.q+' '+c.metric+' '+c.values[state]+'. '+c.story[state]);
+  }
+  tabs.forEach((b,i)=>b.onclick=()=>{if(selected!==i){selected=i;after=false;render()}});
+  el('action').onclick=()=>{after=!after;render()};
+  render();
 }
+setupScenarios();

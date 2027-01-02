@@ -15,10 +15,10 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="site.css?v=guide2027">
+<link rel="stylesheet" href="site.css?v=scenarios2027">
 <script src="os.js"></script>
 <script>try { var v = new URLSearchParams(location.search).get('view') || localStorage.getItem('pt.view'); if (v === 'engineer') document.documentElement.dataset.reg = 'eng'; } catch (e) {}</script>
-<script type="module" src="site.js?v=guide2027"></script>
+<script type="module" src="site.js?v=scenarios2027"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -216,18 +216,22 @@
     </div>
   </section>
 
-  <section class="wrap review" id="guide">
-    <div>
-      <p class="overline">Interactive demo · Sample data</p>
-      <h2>Why is my game latency so high?</h2>
-      <p>A Steam update can compete with your game for bandwidth. Try these checks in the demo, then pause the update on your PC and see if your in-game ping improves.</p>
-    </div>
-    <div class="steps">
-      <button data-go="apps"><small>01</small><span><b>Look for a background download</b>Watch Steam climb the list as its download picks up.</span> ↗</button>
-      <button data-go="ips"><small>02</small><span><b>Check Steam’s connection</b>Find steam.exe and its 46 ms round trip to the download server.</span> ↗</button>
-      <button data-go="monitors"><small>03</small><span><b>Check another destination</b>Cloudflare averages 11.4 ms with no loss. Your game server may take a different route.</span> ↗</button>
-    </div>
-  </section>
+  <section class="wrap" id="guide" aria-label="Interactive troubleshooting">
+<h2>What’s slowing you down?</h2>
+<p>Choose a problem and try a fix using sample traffic.</p>
+<div class="choices" role="group" aria-label="Choose a troubleshooting scenario">
+<button aria-pressed="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 6H17Q20 6 21 12L22 17Q21 21 18 18L15 15H9L6 18Q2 21 2 17L3 12Q4 6 7 6Z M5 11H11M8 8V14M15 12H17M17 10H19"/></svg>Game latency</button>
+<button aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3V16M6 10L12 16L18 10M3 16V21H21V16"/></svg>Slow downloads</button>
+<button aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12H6L9 4L14 20L17 12H23"/></svg>Session drops</button>
+</div>
+<article>
+<section><h3 id="question"></h3><p id="story"></p><button id="action"></button><small id="hint">Simulation only. Nothing changes on your device.</small></section>
+<figure><div class="row"><b id="panel"></b><small>Sample data</small></div>
+<div class="data"><small id="metric"></small><strong id="value"></strong><div id="guide-chart"></div><div class="scale"><span>60 seconds ago</span><span id="event"></span><span>Now</span></div></div>
+<table id="stats" aria-label="Sample readings"></table></figure></article>
+<aside id="steps"></aside><div class="note">Illustrative readings only. Actual results depend on your device, network and destination.</div>
+<div role="status" id="announce" style="position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden"></div>
+</section>
 
   <section class="q" id="what">
     <div class="wrap q-grid">
