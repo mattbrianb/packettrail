@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Packet Trail: see what's using your internet</title>
-<meta name="description" content="Packet Trail is a free, portable network monitor for Windows, macOS and Linux. See every app's live bandwidth, who it talks to and where, path quality, MTR and ping, and a check of the computer itself. Nothing sent to the cloud.">
+<meta name="description" content="Packet Trail is a free, portable network monitor for Windows, macOS and Linux. See every app's live bandwidth, who it talks to and where, path quality, MTR and ping, and a check of the computer itself. Traffic history stays on your computer.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
@@ -15,10 +15,10 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="site.css?v=section-spacing1">
+<link rel="stylesheet" href="site.css?v=guide2027">
 <script src="os.js"></script>
 <script>try { var v = new URLSearchParams(location.search).get('view') || localStorage.getItem('pt.view'); if (v === 'engineer') document.documentElement.dataset.reg = 'eng'; } catch (e) {}</script>
-<script type="module" src="site.js?v=section-spacing1"></script>
+<script type="module" src="site.js?v=guide2027"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -33,14 +33,12 @@
       <a href="#what">Features</a>
       <a href="#privacy">Privacy</a>
       <a href="#download">Download</a>
+      <a href="#questions">FAQ</a>
       <a href="#release-notes">Release notes</a>
       <a href="#support">Support</a>
     </nav>
     <div class="top-end">
-      <a class="btn donate-header" data-donate="sponsors" href="" aria-label="Sponsor Matthew Burnett on GitHub" target="_blank" rel="noopener noreferrer" hidden>
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21 3.7 12.7a5.7 5.7 0 0 1 8.3-7.8 5.7 5.7 0 0 1 8.3 7.8Z"/></svg>
-        <span>Sponsor<span class="donate-via"> on GitHub</span></span>
-      </a>
+      <a class="phone-link" href="#download">Downloads</a>
       <div class="seg reg-switch compact" role="radiogroup" aria-label="Explain things">
         <button type="button" role="radio" data-set="plain">Plain</button>
         <button type="button" role="radio" data-set="eng">Engineer</button>
@@ -58,20 +56,21 @@
     <div class="fibers" id="fibers" aria-hidden="true"></div>
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <h1 class="swap">
-          <span data-v="plain">What's using my internet?</span>
-          <span data-v="eng">Which process? Which ASN?</span>
+        <p class="overline">Free &amp; open source &nbsp; / &nbsp; Desktop network monitor</p><h1 class="swap">
+          <span data-v="plain">Which app is slowing you down?</span>
+          <span data-v="eng">Trace traffic from process to ASN.</span>
         </h1>
         <div class="seg reg-switch" role="radiogroup" aria-label="Explain things">
           <button type="button" role="radio" data-set="plain">Plain</button>
           <button type="button" role="radio" data-set="eng">Engineer</button>
         </div>
         <div class="swap lede">
-          <p data-v="plain">Track live traffic by app, see where it goes and trace slow connections. Your traffic history stays on your computer.</p>
-          <p data-v="eng">Per-process throughput, every remote IP mapped to its ASN and location offline, RTT, loss and retransmits from the TCP stack, plus MTR, monitors and a system check.</p>
+          <p data-v="plain">See which apps are using your bandwidth, where they connect and when latency spikes. Your traffic history stays on your computer.</p>
+          <p data-v="eng">Match a process to its remote IPs and networks. Compare throughput, RTT and retransmits, then run MTR to investigate the path.</p>
         </div>
         <!-- One button per system: os.js picks, and Windows is the default. -->
         <div class="cta">
+          <a class="btn primary phone-link" href="#download">See desktop downloads</a>
           <a class="btn primary" data-for="windows" href="https://github.com/mattbrianb/packettrail/releases/download/v1.0.0/packettrail-windows-x64-setup.exe">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Download for Windows
@@ -88,7 +87,7 @@
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Download for Linux
           </a>
-          <a class="btn" href="https://github.com/mattbrianb/packettrail">View the source</a>
+          <a class="btn" href="#guide">Try the demo ↓</a>
         </div>
         <p class="fine" data-for="windows">Free · version 1.0.0 · Windows 10 and 11, 64-bit · also <a href="#download">macOS and Linux</a></p>
         <p class="fine" data-for="macos">Free · version 1.0.0 · Apple silicon and Intel · also <a href="#download">Windows and Linux</a></p>
@@ -214,6 +213,19 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="wrap review" id="guide">
+    <div>
+      <p class="overline">Interactive demo · Sample data</p>
+      <h2>Why is my game latency so high?</h2>
+      <p>A Steam update can compete with your game for bandwidth. Try these checks in the demo, then pause the update on your PC and see if your in-game ping improves.</p>
+    </div>
+    <div class="steps">
+      <button data-go="apps"><small>01</small><span><b>Look for a background download</b>Watch Steam climb the list as its download picks up.</span> ↗</button>
+      <button data-go="ips"><small>02</small><span><b>Check Steam’s connection</b>Find steam.exe and its 46 ms round trip to the download server.</span> ↗</button>
+      <button data-go="monitors"><small>03</small><span><b>Check another destination</b>Cloudflare averages 11.4 ms with no loss. Your game server may take a different route.</span> ↗</button>
     </div>
   </section>
 
@@ -357,7 +369,12 @@
     </div>
   </section>
 
-  <section class="download" id="download">
+  <section id="questions" class="wrap review"><div><p class="overline">Before you install</p><h2>Common questions</h2><p>Check <a href="policies.html#signing">signing details</a> or review the <a href="#privacy">network requests</a> Packet Trail makes.</p></div><div class="answers">
+<details><summary>Why might Windows show a warning?</summary><p>The Windows installer is unsigned. Check the download source and compare its SHA-256 checksum with the release file. If you’re unsure, try the demo first.</p></details>
+<details><summary>Do I need administrator access?</summary><p>On Windows you can see TCP connections without elevation. Full traffic capture and bandwidth limits require administrator access.</p></details>
+<details><summary>Does Packet Trail send my history anywhere?</summary><p>History stays on your computer. Online tests such as Globalping send the target to an external service. Use public targets for those tests.</p></details>
+<details><summary>Can I use it on my phone?</summary><p>Packet Trail runs on Windows, macOS and Linux. You can explore the sample data here from your phone.</p></details></div></section>
+<section class="download" id="download">
     <div class="wrap">
       <div class="dl-grid">
         <div class="dl-help">
@@ -471,7 +488,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
 <section id="release-notes" class="wrap">
   <h2>Release notes</h2>
   <p class="fine"><a href="policies.html#signing">Code signing policy</a></p>
-  <details id="v1.0.0" open>
+  <details id="v1.0.0">
     <summary>v1.0.0 <span>Official release</span></summary>
     <ul>
       <li>Resetting the last bandwidth limit in Tools now keeps your Applications columns at their expected widths, even on ultrawide screens. Already on v1.0.0? <a href="#download">Download the updated build</a> to get this fix.</li>
@@ -494,7 +511,7 @@ Get-FileHash .\packettrail-windows-x64-setup.exe -Algorithm SHA256</code><button
     </ul>
   </details>
 </section>
-  <section class="support" id="support" data-donate-section hidden>
+  <section class="wrap review"><div><p class="overline">About the project</p><h2>Built by Matthew Burnett</h2></div><div><p>Packet Trail is my side project. It brings app traffic, network paths and connection tests together in one window.</p><p>Found something unexpected? On GitHub, tell me your operating system, what you tried and what happened. Remove private addresses from screenshots first.</p><a href="https://github.com/mattbrianb/packettrail/issues">Report an issue on GitHub ↗</a></div></section><section class="support" id="support" data-donate-section hidden>
     <div class="wrap support-in">
       <div>
         <h2>Support Packet Trail</h2>

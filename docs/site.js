@@ -549,3 +549,21 @@ for(const button of stage.querySelectorAll('[data-sort]'))button.onclick=()=>{
   body.append(...Array.from(body.rows).sort((a,b)=>value(b)-value(a)));
   for(const option of stage.querySelectorAll('[data-sort]'))option.setAttribute('aria-pressed',String(button===option));
 };
+
+// Each guide step opens the matching view in the existing sample workspace.
+for (const step of document.querySelectorAll('#guide [data-go]')) {
+  step.onclick = () => {
+    const tab = stage.querySelector('[data-demo="' + step.dataset.go + '"]');
+    if (step.dataset.go === 'apps') {
+      searchDemo.value = '';
+      stage.classList.remove('latency');
+      refreshDemoRows();
+    }
+    if (step.dataset.go === 'monitors' && document.getElementById('sampleTimeline').hidden) {
+      document.getElementById('timelineToggle').click();
+    }
+    tab.click();
+    tab.focus({preventScroll:true});
+    stage.scrollIntoView({block:'center'});
+  };
+}

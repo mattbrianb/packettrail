@@ -498,3 +498,29 @@ details[open] > summary::before, button[aria-expanded="true"]::before { backgrou
 .demo-latency button,.pin-address,#timelineToggle {border:0;border-radius:5px;cursor:pointer;font:inherit;color:var(--text);background:var(--fill)}
 .pin-address {padding:4px 8px;color:var(--rx-ink)}
 .demo-latency button:hover,.pin-address:hover,#timelineToggle:hover {color:var(--rx-ink)}
+
+/* Guided troubleshooting and installation questions */
+.overline{font:600 12px/1.6 var(--sans);letter-spacing:.085em;text-transform:uppercase;color:var(--tx-ink);margin:0 0 15px}
+.hero-copy h1{max-width:16ch;letter-spacing:-.045em;text-wrap:balance;font-size:clamp(40px,4.4vw,68px);margin-bottom:20px}
+.hero{padding-block:55px 68px}
+
+.review{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.14fr);gap:6%;padding-block:54px;border-block-start:1px solid var(--edge);align-items:start}
+.review p:not(.overline){color:var(--text-2);max-width:53ch;margin:12px 0}
+.review h2{font-size:clamp(30px,3vw,43px);line-height:1.12}
+.steps button,.answers details{border:0;border-bottom:1px solid var(--edge);padding:15px 0;width:100%;text-align:left}
+.steps button{display:flex;align-items:center;gap:20px;background:transparent;color:var(--text-2);font:inherit;font-size:15px;cursor:pointer}
+.steps b{display:block;color:var(--text);font-size:17px}
+.steps small{font:14px monospace;color:var(--accent)}
+.steps span{flex:1}
+.steps button:hover b,.answers summary:hover{color:var(--accent)}
+.answers summary{cursor:pointer;font-weight:600;min-height:44px}
+@media(min-width:641px){.hero-copy .seg{display:none}}
+@media(max-width:960px){.review{grid-template-columns:1fr;gap:14px;padding-block:34px}.hero{padding-block:34px}.hero-copy h1{max-width:20ch}}
+@media(max-width:640px){.cta .btn{width:100%;justify-content:center}.hero-copy .seg button{min-height:44px}.overline{font-size:11px}.steps button{gap:12px}.hero-copy .cta a[data-for]{display:none!important}.hero-copy .fine{display:none!important}}
+
+@media (min-width:641px) { .phone-link { display:none; } }
+@media (max-width:640px) {
+  .top-end .phone-link { display:flex; align-items:center; min-height:44px; font-size:14px; }
+  .stage { margin-right:0; }
+  .hero-grid { gap:12px; }
+}
